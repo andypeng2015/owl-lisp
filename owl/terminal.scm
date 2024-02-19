@@ -234,7 +234,7 @@
                (cons   1 (tuple 'ctrl 'a))
                (cons   2 (tuple 'ctrl 'b))
                (cons   3 (tuple 'ctrl 'c))
-               ;; ^d not handled, currently causes by default parser to stop
+               (cons   4 (tuple 'ctrl 'd)) ;; aka eof
                (cons   5 (tuple 'ctrl 'e))
                (cons   6 (tuple 'ctrl 'f))
                (cons   7 (tuple 'ctrl 'g))
