@@ -35,7 +35,7 @@ Values exported in this library are available when starting owl interactively. T
       (exports (owl tuple))
       (exports (owl digest))
       (exports (owl syntax-rules))
-
+      (exports (owl json))
 
       halt
       lets/cc
@@ -74,6 +74,7 @@ Values exported in this library are available when starting owl interactively. T
       (owl regex)
       (owl render)
       (owl syscall)
+      (owl json)
       (owl math)
       (owl digest)
       (owl syntax-rules)

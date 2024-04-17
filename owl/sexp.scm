@@ -417,7 +417,6 @@
              (skip maybe-whitespace))
             data))
 
-
       (define (list->number lst base)
          (get-try-parse (get-number-in-base base) lst #false #false #false))
 
@@ -462,11 +461,12 @@
             (get-byte-stream->exp-stream ll sexp-stream-parser syntax-errors-as-values)))
 
       (define (read-port port)
-         (get-fd->exp-stream port sexp-parser (get-silent-syntax-fail null)))
+         (get-fd->exp-stream port sexp-parser
+            (get-silent-syntax-fail null)))
 
       (define read-ll
          (case-lambda
-            (()     (read-port stdin))
+            (()   (read-port stdin))
             ((thing)
                (cond
                   ((port? thing)
