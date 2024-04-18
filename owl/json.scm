@@ -18,7 +18,8 @@
       (owl vector)
       (owl lazy)
       (owl proof)
-      (prefix (owl parse) get-))
+      (prefix (owl parse) get-)
+      (only (owl parse) syntax-error? report-syntax-error))
 
    (export
       parse-json         ;; (string | byte-list-with-utf8 | byte-stream-with-utf8) → value | 'error
@@ -205,9 +206,11 @@
 
       (define (get-key-value get-json)
          (get-parses
-            ((k get-string)
+            ((skip maybe-whitespace)
+             (k get-string)
              (skip (get-imm #\:))
-             (v (get-json)))
+             (v (get-json))
+             (skip maybe-whitespace))
             (cons (string->symbol k) v)))
 
       (define (get-object-first get-json)
@@ -284,6 +287,9 @@
                   ((eq? result whitespace-value)
                      ;; drop a plain whitespace value, which is allowed at end of file
                      #f)
+                  ((syntax-error? result)
+                     (report-syntax-error result)
+                     #f)
                   (else
                      #t)))
             (get-byte-stream->exp-stream
@@ -314,6 +320,7 @@
          (parse-json "[1, 2, 3]") = (vector 1 2 3)
          (parse-json "{}") = '()
          (parse-json "{\"foo\": 42}") = '((foo . 42))
+         (parse-json "{\"foo\": 42, \"bar\": 43}") = '((foo . 42) (bar . 43))
          (parse-json "\"a\\nb\"") = "a\nb"
          (parse-json "\"\\u03BB\"") = "λ"
          (parse-json "\"\\uD834\\uDD1E\"") = (list->string (list #x1D11E)) ;;   𝄞
