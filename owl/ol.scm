@@ -126,7 +126,7 @@ accidental dependencies.
        (output-format  "-x" "--output-format"   has-arg comment "output format when compiling (default auto)")
        (optimize "-O" "--optimize" cook ,string->number comment "optimization level in C-compilation (0-2)")
        (custom-runtime "-C" "--runtime"
-          cook ,path->string
+          cook ,(λ (p) (list->bytevector (file->list p)))
           comment "use a custom runtime in C compilation")
        ;(debug    "-d" "--debug" comment "Define *debug* at toplevel verbose compilation")
        (mode     "-m" "--mode"    cook ,choose-mode
