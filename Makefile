@@ -28,7 +28,7 @@ bin/vm: c/vm.c
 c/_vm.c: c/ovm.c
 	# remove comments and most white-space
 	#sed -f bin/compact.sed $? >$@
-	cp c/ovm.c c/_vm.c
+	cat c/ovm.h c/ovm.c > c/_vm.c
 
 c/vm.c: c/_vm.c
 	echo 'static void *heap = 0;' | cat - $? >$@
