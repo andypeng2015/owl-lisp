@@ -25,7 +25,7 @@ documentation: owl doc/ol.1.gz doc/ovm.1.gz
 bin/vm: c/vm.c
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $?
 
-c/_vm.c: c/ovm.c
+c/_vm.c: c/ovm.c c/ovm.h
 	# remove comments and most white-space
 	#sed -f bin/compact.sed $? >$@
 	cat c/ovm.h c/ovm.c > c/_vm.c

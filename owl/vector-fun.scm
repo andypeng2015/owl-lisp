@@ -18,20 +18,20 @@
       list->vector
       vector->list
       vector-ref   vref
+      vector-set   vset
       vector-map
       vec-iter
       vec-iterr
       vec-fold
-      vec-foldr
-   )
+      vec-foldr)
 
    (begin
 
       (define type-vector 6) ;; get via (owl core) when in use
 
-      (define (vector? x) 
+      (define (vector? x)
          (eq? (type x) type-vector))
-            
+
       (define *pad* "<>") ;; an eq? value
 
       (define (padding n)
@@ -47,15 +47,28 @@
                   b
                   (loop (>> n 1) (<< b 1))))))
 
+      ;; vcons
+
+      (define (vcons a b)
+         (cond
+            ((eq? a *pad*)
+               *pad*)
+            ((eq? b *pad*)
+               (λ (c) (c a *pad*)))
+            (else
+               (λ (c) (c a b)))))
+
       ;; get
-      
+
       (define (vref-find root bit pos)
          (if (eq? bit 0)
             root
-            (let ((x (band bit pos)))
+            (lets
+               ((x (fxand bit pos))
+                (bit _ (fx>> bit 1)))
                (if (eq? x 0)
-                  (vref-find (car root) (>> bit 1) pos)
-                  (vref-find (cdr root) (>> bit 1) pos)))))
+                  (root (λ (l r) (vref-find l bit pos)))
+                  (root (λ (l r) (vref-find r bit pos)))))))
 
       (define (vref vec pos)
          (lets ((root len hibit vec))
@@ -64,18 +77,18 @@
                (error "out of vector: " pos))))
 
       ;; set
-      
+
+      ; (fxbits fx pos mask) = ((fx & (mask << pos)) >> pos)
+
       (define (vref-set root bit pos val)
          (if (eq? bit 0)
             val
-            (let ((x (band bit pos)))
+            (lets
+               ((x (fxand bit pos))
+                (bit _ (fx>> bit 1)))
                (if (eq? x 0)
-                  (cons
-                     (vref-set (car root) (>> bit 1) pos val)
-                     (cdr root))
-                  (cons
-                     (car root)
-                     (vref-set (cdr root) (>> bit 1) pos val))))))
+                  (root (λ (l r) (vcons (vref-set l bit pos val) r)))
+                  (root (λ (l r) (vcons l (vref-set r bit pos val))))))))
 
       (define (vset vec pos val)
          (lets ((root len hibit vec))
@@ -86,7 +99,7 @@
 
 
       ;; construction
-      
+
       (define (zip-step lst)
          (cond
             ((null? lst)
@@ -94,13 +107,10 @@
             ((null? (cdr lst))
                ;; not a power of 2
                (error "bug in vector construction, list " lst))
-            ((eq? (car lst) *pad*)
-               ;; full pads -> pad when there is no path necessary to save space
-               (cons *pad* (zip-step (cddr lst))))
             (else
                (cons
-                  (cons (car lst) (cadr lst))
-                     (zip-step (cddr lst))))))
+                  (vcons (car lst) (cadr lst))
+                  (zip-step (cddr lst))))))
 
       (define (enzip lst n)
          (cond
@@ -129,20 +139,19 @@
          (cond
             ((eq? node *pad*)
                node)
-            ((eq? bit 1)
-               (if (eq? (cdr node) *pad*)
-                  (cons (fn (car node)) *pad*)
-                  (cons (fn (car node))
-                        (fn (cdr node)))))
+            ((eq? bit 0)
+               (fn node))
             (else
                (let ((bit (>> bit 1)))
-                  (cons
-                     (vmap (car node) bit fn)
-                     (vmap (cdr node) bit fn))))))
+                  (node
+                     (λ (l r)
+                        (vcons
+                           (vmap l bit fn)
+                           (vmap r bit fn))))))))
 
       (define (vector-map fn vec)
          (lets ((root len hibit vec))
-            (mkt type-vector 
+            (mkt type-vector
                (vmap root hibit fn)
                len hibit)))
 
@@ -152,15 +161,14 @@
          (cond
             ((eq? node *pad*)
                tail)
-            ((eq? bit 1)
-               (if (eq? (cdr node) *pad*)
-                  (cons (car node) tail)
-                  (cons (car node)
-                     (cons (cdr node) tail))))
+            ((eq? bit 0)
+               (cons node tail))
             (else
-               (let ((bit (>> bit 1)))
-                  (viter-node (car node) bit
-                     (λ () (viter-node (cdr node) bit tail)))))))
+               (lets ((bit _ (fx>> bit 1)))
+                  (node
+                     (λ (l r)
+                        (viter-node l bit
+                           (λ () (viter-node r bit tail)))))))))
 
       (define (vec-iter vec)
          (lets ((root len hibit vec))
@@ -172,28 +180,27 @@
          (cond
             ((eq? node *pad*)
                tail)
-            ((eq? bit 1)
-               (if (eq? (cdr node) *pad*)
-                  (cons (car node) tail)
-                  (cons (cdr node)
-                     (cons (car node) tail))))
+            ((eq? bit 0)
+               (cons node tail))
             (else
-               (let ((bit (>> bit 1)))
-                  (viterr-node (cdr node) bit
-                     (λ () (viterr-node (car node) bit tail)))))))
+               (lets ((bit _ (fx>> bit 1)))
+                  (node
+                     (λ (l r)
+                        (viterr-node r bit
+                           (λ () (viterr-node l bit tail)))))))))
 
       (define (vec-iterr vec)
          (lets ((root len hibit vec))
             (viterr-node root hibit null)))
 
-      ;; folds via iterator
-      
+      ;; folds via iterator for now
+
       (define (vec-fold o s v)
          (lfold o s (vec-iter v)))
 
       (define (vec-foldr o s v)
          (lfoldr o s (vec-iterr v)))
-      
+
       (define list->vector vec)
 
       (define (vector->list vec)
@@ -202,12 +209,14 @@
       (define vector-ref vref)
 
       (define vector-set vset)
-            
+
       (define (vector . args)
          (list->vector args))
-      
+
       (define (make-vector n . elem?)
-         (list->vector (make-list n (if (null? elem?) #f (car elem?)))))
+         (list->vector 
+            (make-list n 
+               (if (null? elem?) #f (car elem?)))))
 
       (example
          (vector? (vector 1 2 3)) = #t
@@ -223,13 +232,29 @@
          (vec-foldr - 0 (vector 1 2 3 4)) = (foldr - 0 (list 1 2 3 4))
          (vset (vector 1 2 3) 0 42) = (vector 42 2 3)
          (vset (vector 1 2 3) 1 42) = (vector 1 42 3)
-         (vset (vector 1 2 3) 2 42) = (vector 1 2 42)
-       )                  
+         (vset (vector 1 2 3) 2 42) = (vector 1 2 42))
 
 ))
 
-;(import (owl vector))
-
-;(define v (list->vector '(a b c d e f g h)))
-
-;(print (vector->list v))
+;(import (owl vector-fun))
+;
+;(define len 1000000)
+;(define l (iota 0 1 len))
+;(define v (list->vector l))
+;
+;(print "LIST FOLD + " len)
+;,time (fold + 0 l)
+;(print "VECTOR FOLD + " len ", 100ms")
+;,time (vec-fold + 0 v)
+;
+;;(print "LIST FOLD lref " len)
+;;,time (fold (lambda (last p) (lref l p)) 0 l)
+;(print "VECTOR FOLD vref " len ", 690ms functional fixnum -> 1.35s (pairs)")
+;,time (fold (lambda (last p) (vref v p)) 0 l)
+;
+;;(print "LIST FOLD lset " len)
+;;,time (fold (lambda (last p) (lset l p p)) 0 l)
+;(print "VECTOR FOLD vset " len ", 1.30s functional fixnum, 1.85s")
+;,time (fold (lambda (last p) (vector-set v p p)) 0 l)
+;
+;

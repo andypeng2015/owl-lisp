@@ -629,6 +629,7 @@
       (define fxand       (func '(3 18 4 5 6 24 6)))
       (define fxior       (func '(3 29 4 5 6 24 6)))
       (define fxxor       (func '(3 33 4 5 6 24 6)))
+      (define fxbits      (func '(3 17 4 5 6 24 6))) ;; not correct yet
       (define type        (func '(2 15 4 5 24 5)))
       (define ref         (func '(3 47 4 5 6 24 6)))
 
@@ -683,6 +684,7 @@
             (tuple 'type         15 1 1 type)
             (tuple 'ref          47 2 1 ref)
             (tuple 'mkt          23 'any 1 mkt) ;; mkt type v0..vn t
+            (tuple 'fxbits       17 3 1 fxbits)   ;; (fx>> a b) -> hi lo, lo are the lost bits
             (tuple 'fxand        18 2 1 fxand)
             (tuple 'fxior        29 2 1 fxior)
             (tuple 'bind         32 1 #false bind)  ;; (bind thing (lambda (name ...) body)), fn is at CONT so arity is really 1
