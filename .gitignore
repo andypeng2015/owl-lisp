@@ -12,3 +12,4 @@ bin/vm
 lib
 web-manual.md
 *.bin
+*.~undo-tree~
