@@ -39,7 +39,8 @@ or other formats.
       (owl port)
       (only (owl symbol) render-symbol symbol?)
       (only (owl bytevector) bytevector? bytevector->list)
-      (only (owl vector) vector? vector->list)
+      (prefix (owl vector) old-)
+      (only (owl vector-fun) vector? vector->list)
       (only (owl math) render-number number?)
       (only (owl string) render-string string?))
 
@@ -92,11 +93,15 @@ or other formats.
                ((symbol? obj)
                   (render-symbol obj tl))
 
-               ((vector? obj)
+               ((old-vector? obj)
                   (cons #\#
                      (if (bytevector? obj)
                         (ilist #\u #\8 (render (bytevector->list obj) tl))
-                        (render (vector->list obj) tl))))
+                        (render (old-vector->list obj) tl))))
+
+               ((vector? obj)
+                  (cons #\%
+                     (render (vector->list obj) tl)))
 
                ((function? obj)
                   ;; anonimas
@@ -220,11 +225,15 @@ or other formats.
                ((symbol? obj)
                   (render-symbol obj (delay (k sh))))
 
-               ((vector? obj)
+               ((old-vector? obj)
                   (cons #\#
                      (if (bytevector? obj)
                         (ilist #\u #\8 (ser sh (bytevector->list obj) k))
-                        (ser sh (vector->list obj) k)))) ;; <- should convert incrementally!
+                        (ser sh (old-vector->list obj) k)))) ;; <- should convert incrementally!
+
+               ((vector? obj)
+                  (cons #\%
+                     (ser sh (vector->list obj) k))) ;; <- should convert incrementally!
 
                ((function? obj)
                   (let ((name (get names obj #f)))

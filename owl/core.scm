@@ -490,6 +490,7 @@
       (define type-record            5)
       (define type-int+             40)
       (define type-int-             41)
+      (define type-vector            6) ;; new functional vector format
 
       ;; IMMEDIATE
       (define type-fix+              0)

@@ -554,7 +554,7 @@
          (let ((data (read-bytevector 16 fd)))
             (close-port fd)
             (if (vector? data)
-               (vec-fold (λ (n d) (+ d (<< n 8))) 0 data)
+               (fold (λ (n d) (+ d (<< n 8))) 0 (bytevector->list data))
                (time-ms)))
          (time-ms))))
 
