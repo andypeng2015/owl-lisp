@@ -242,6 +242,8 @@
 (define (nonzero? a)
    (not (eq? a 0)))
 
+(define (succ x) (+ x 1))
+
 (define tests-1
 
    (theory
@@ -527,6 +529,7 @@
 
 ))
 
+
 (define tests-3
    (theory
 
@@ -548,6 +551,8 @@
 
 ))
 
+(import (owl vector))
+
 (define tests-vector
    (theory
 
@@ -567,6 +572,24 @@
          ∀ v ∊ (Vector-of Short)
             (vector->list (vector-map (λ (x) (+ x 1)) v))
                = (map (λ (x) (+ x 1)) (vector->list v))
+
+      theorem vec-app-associative
+         ∀ v w y ∊ (Vector-of Short)
+            (vector-append (vector-append v w) y) =
+            (vector-append v (vector-append w y))
+
+      theorem vec-app-identity-l
+         ∀ v ∊ (Vector-of Short)
+            (vector-append (vector) v) = v
+
+      theorem vec-app-identity-r
+         ∀ v ∊ (Vector-of Short)
+            (vector-append v (vector)) = v
+
+      theorem vec-app-map
+         ∀ v w ∊ (Vector-of Short)
+            (vector-append (vector-map succ v) (vector-map succ w))
+               = (vector-map succ (vector-append v w))
 
       theorem vec-ref-set
          ∀ v ∊ (Vector-of Short)

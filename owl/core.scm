@@ -33,8 +33,9 @@
       type-fix+
       type-fix-
       type-pair
-      type-vector-dispatch
-      type-vector-leaf
+      ;type-vector-dispatch
+      ;type-vector-leaf
+      type-vector
       type-bytevector
       type-tuple
       type-symbol

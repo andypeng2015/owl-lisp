@@ -23,15 +23,17 @@
       vector-length
       vector-ref   vref
       vector-set   vset
+      vector-snoc
       vector-map
       vector-iter
       vector-iterr
       vector-fold
-      vector-foldr)
+      vector-foldr
+      vector-append)
 
    (begin
 
-      (define type-vector 6) ;; get via (owl core) when in use
+      ;(define type-vector 6) ;; get via (owl core) when in use
 
       (define (vector? x)
          (eq? (type x) type-vector))
@@ -102,8 +104,8 @@
                ((x (fxand bit pos))
                 (bit _ (fx>> bit 1)))
                (if (eq? x 0)
-                  (vcons (vref-set (car root) bit pos val) (cdr root))
-                  (vcons (car root) (vref-set (cdr root) bit pos val))))))
+                  (cons (vref-set (car root) bit pos val) (cdr root))
+                  (cons (car root) (vref-set (cdr root) bit pos val))))))
 
       (define (vset vec pos val)
          (cond
@@ -118,6 +120,40 @@
                         (mkt type-vector tree len hibit))
                      (error "vector-set: out of vector: " pos))))))
 
+      ;; snoc
+
+      (define (fits-tree? len hi)
+         (>= (- (<< hi 1) 1) (- len 1)))
+
+      ;; mostly a clone of vref-set, but also handles node creation
+      (define (vref-ins root bit pos val)
+         (cond
+            ((eq? bit 0)
+               val)
+            ((eq? root *pad*)
+               (vref-ins (cons *pad* *pad*) bit pos val))
+            (else
+               (lets
+                  ((x (fxand bit pos))
+                   (bit _ (fx>> bit 1)))
+                  (if (eq? x 0)
+                     (cons (vref-ins (car root) bit pos val) (cdr root))
+                     (cons (car root) (vref-ins (cdr root) bit pos val)))))))
+
+      (define (vsnoc vec val)
+         (if (eq? (type vec) type-vector)
+            (lets ((root len hibit vec))
+               (if (eq? len 0)
+                  (mkt type-vector (cons val *pad*) 1 1)
+                  (let ((new-len (+ len 1)))
+                     (if (fits-tree? new-len hibit)
+                        (mkt type-vector (vref-ins root hibit len val) new-len hibit)
+                        (let ((hibit (<< hibit 1)))
+                           (mkt type-vector
+                              (vref-ins (cons root *pad*) hibit len val)
+                              new-len
+                              hibit))))))
+            (error "vector-snoc: not a vector: " vec)))
 
       ;; construction
 
@@ -229,6 +265,9 @@
       (define (vector-foldr o s v)
          (lfoldr o s (vector-iterr v)))
 
+      (define (vector-append v1 v2)
+         (vector-fold vsnoc v1 v2))
+
       (define list->vector vec)
 
       (define (vector->list vec)
@@ -237,6 +276,8 @@
       (define vector-ref vref)
 
       (define vector-set vset)
+
+      (define vector-snoc vsnoc)
 
       (define (vector . args)
          (list->vector args))
@@ -256,6 +297,12 @@
          (vector-ref (vector 1 2 3) 1) = 2
          (vector-ref (vector 1 2 3) 2) = 3
          (vector-ref (make-vector 100 42) 99) = 42
+
+         (vector-snoc (vector) 42) = (vector 42)
+         (vector-snoc (vector 42) 43) = (vector 42 43)
+         (vector-snoc (vector 42 43) 44) = (vector 42 43 44)
+
+         (vector-append (vector 1 2 3) (vector 4 5 6)) = (vector 1 2 3 4 5 6)
 
          (vector->list (list->vector '())) = '()
          (vector->list (list->vector '(a))) = '(a)
