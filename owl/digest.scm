@@ -34,7 +34,7 @@ return the state words and raw signature bytes correspondingly.
       (owl math)
       (owl list)
       (owl list-extra)
-      (owl vector)
+      (owl vector-fun)
       (owl io)
       (owl string)
       (owl proof)
@@ -213,7 +213,7 @@ return the state words and raw signature bytes correspondingly.
       (sha1-chunks
          (cond
             ((string? thing) (str-iter-bytes thing))
-            ((vector? thing) (vec-iter thing))
+            ((vector? thing) (vector-iter thing))
             (else thing))))
 
    (define sha1-bytes
@@ -351,7 +351,7 @@ return the state words and raw signature bytes correspondingly.
       (sha256-chunks
          (cond
             ((string? thing) (str-iter-bytes thing))
-            ((vector? thing) (vec-iter thing))
+            ((vector? thing) (vector-iter thing))
             (else thing))))
 
    (define sha256-bytes

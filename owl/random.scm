@@ -66,7 +66,8 @@ value.
       (owl list)
       (only (owl syscall) error)
       (owl tuple)
-      (owl vector)
+      (owl vector-fun)
+      (owl bytevector)
       (owl list-extra)
       (owl rlist)
       (owl io)
@@ -475,7 +476,7 @@ value.
       (define (random-bvec rs n)
          (let loop ((rs rs) (out #n) (n n))
             (if (eq? n 0)
-               (values rs (raw (reverse out) type-bytevector)) ; reverses to keep order
+               (values rs (list->bytevector (reverse out))) ; reverses to keep order
                (lets
                   ((d rs (uncons rs 0))
                    (n _ (fx- n 1)))

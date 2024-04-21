@@ -15,7 +15,7 @@
       (owl list-extra)
       (owl string)
       (owl symbol)
-      (owl vector)
+      (owl vector-fun)
       (owl lazy)
       (owl proof)
       (prefix (owl parse) get-)
@@ -333,3 +333,6 @@
 
 ))
 
+;(import (owl vector-fun))
+;(import (owl json))
+;(print (vector->list (parse-json "[1, 2, 3, 4]")))

@@ -28,7 +28,7 @@
 (if port
   (print "server running"))
 
-(define cli (open-connection (vector 127 0 0 1) port))
+(define cli (open-connection (bytevector 127 0 0 1) port))
 
 (if (not cli)
   (print "client not connected"))

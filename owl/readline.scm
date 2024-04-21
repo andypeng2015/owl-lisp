@@ -323,7 +323,7 @@ traditional readline library does.
             #null #false
             (λ (line ls)
                ;; enter was pressed so echo it
-               (write-bytevector #(10) stdout)
+               (write-bytes stdout '(10))
                (append (string->bytes line)
                   (cons #\newline ls)))
             (λ (loop ll) #null) readline-default-options))

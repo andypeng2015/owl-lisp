@@ -96,7 +96,7 @@ standard, or otherwise portable enough to be available in most systems these day
       (owl syscall)
       (owl port)
       (owl list)
-      (owl vector)
+      (owl bytevector)
       (only (owl unicode) utf8-decode)
       )
 
@@ -668,7 +668,7 @@ standard, or otherwise portable enough to be available in most systems these day
                (cond
                   ((or (not res) (null? res)) ;; no result or last one
                      last)
-                  ((= (vector-length res) 4) ;; ipv4 result
+                  ((= (bytevector-length res) 4) ;; ipv4 result
                      res)
                   (else
                      (loop (+ offset 1) res))))))

@@ -57,11 +57,10 @@ iomux is running. This may happen when working with code that has not called
       check-udp-packet        ;; port → #false | (ip . bvec), does not block
       send-udp-packet         ;; sock ip port bvec → bool
 
-      file->vector            ;; vector io, may be moved elsewhere later
+      ;file->vector            ;; vector io, may be moved elsewhere later
       file->list              ;; list io, may be moved elsewhere later
+      list->file
       file->byte-stream       ;; path → #false | (byte ...)
-      vector->file
-      write-vector            ;; vec port
       port->meta-byte-stream  ;; fd → (byte|'io-error|'block ...) | thunk
       port->byte-stream       ;; fd → (byte ...) | thunk
       port->tail-byte-stream  ;; fd → (byte ...) | thunk
@@ -119,7 +118,8 @@ iomux is running. This may happen when working with code that has not called
       (owl port)
       (owl time)
       (owl lazy)
-      (only (owl vector) merge-chunks vec-leaves))
+      ;(only (owl vector) merge-chunks vec-leaves)
+      )
 
    (begin
 
@@ -170,7 +170,9 @@ iomux is running. This may happen when working with code that has not called
       ;;; Reading
 
       (define input-block-size
-         *vec-leaf-size*) ;; changing from 256 breaks vector leaf things
+         ;*vec-leaf-size*
+         #x10000
+         ) ;; changing from 256 breaks vector leaf things
 
       (define stream-block-size
          #x8000)
@@ -467,32 +469,6 @@ iomux is running. This may happen when working with code that has not called
       ;;; Files <-> vectors
       ;;;
 
-      ;; read all blocks for a port, all but possibly last one having input-block-size bytes
-      (define (read-blocks port buff)
-         (lets ((eof-seen? val (get-whole-block port input-block-size)))
-            (cond
-               (eof-seen?
-                  (let ((buff (if (eof-object? val) buff (cons val buff))))
-                     (merge-chunks
-                        (reverse buff)
-                        (fold + 0 (map sizeb buff)))))
-               ((not val)
-                  #false)
-               (else
-                  (read-blocks port
-                     (cons val buff))))))
-
-      (define (read-blocks->list port buff)
-         (let ((block (read-bytevector 4096 port)))
-            (cond
-               ((eof-object? block)
-                  (bytevector-concatenate->list (reverse buff)))
-               ((not block)
-                  ;; read error
-                  (bytevector-concatenate->list (reverse buff)))
-               (else
-                  (read-blocks->list port (cons block buff))))))
-
       (define (maybe-open-file path)
          (if (equal? path "-")
             stdin
@@ -503,52 +479,23 @@ iomux is running. This may happen when working with code that has not called
             #true
             (close-port port)))
 
-      (define (file->vector path) ; path -> vec | #false
-         (let ((port (maybe-open-file path)))
-            (if port
-               (let ((data (read-blocks port #n)))
-                  (maybe-close-port port)
-                  data)
-               (begin
-                  ;(print "file->vector: cannot open " path)
-                  #false))))
-
-      (define (file->list path) ; path -> vec | #false
-         (let ((port (maybe-open-file path)))
-            (if port
-               (let ((data (read-blocks->list port #n)))
-                  (maybe-close-port port)
-                  data)
-               (begin
-                  ;(print "file->vector: cannot open " path)
-                  #false))))
-
-      ;; write each leaf chunk separately (note, no raw type testing here -> can fail)
-      (define (write-vector vec port)
-         (let loop ((ll (vec-leaves vec)))
-            (cond
-               ((pair? ll)
-                  (write-really (car ll) port)
-                  (loop (cdr ll)))
-               ((null? ll) #true)
-               (else (loop (ll))))))
-
-      ;; fixme: no way to poll success yet. last message should be ok-request, which are not there yet.
-      ;; fixme: detect case of non-bytevectors, which simply means there is a leaf which is not of type (raw 11)
-      (define (vector->file vec path)
+      (define (list->file lst path)
          (let ((port (open-output-file path)))
             (if port
-               (let ((outcome (write-vector vec port)))
+               (let ((res (write-bytes port lst)))
                   (close-port port)
-                  outcome)
+                  res)
                #false)))
 
       (define wait-write
          (C interact 'wait))
 
       (define (stream-chunk buff pos tail)
+         ;(print "stream-chunk " pos)
          (if (eq? pos 0)
-            (cons (ref buff pos) tail)
+            (begin
+               ;(print "stream reached end of block")
+               (cons (ref buff pos) tail))
             (lets ((next _ (fx- pos 1)))
                (stream-chunk buff next
                   (cons (ref buff pos) tail)))))
@@ -558,7 +505,9 @@ iomux is running. This may happen when working with code that has not called
 
       (define (block-stream fd tail?)
          (λ ()
+            ;(print "block-stream: reading block")
             (let ((block (read-bytevector stream-block-size fd)))
+               ;(print "got block " block)
                (cond
                   ((eof-object? block)
                      (if tail?
@@ -572,6 +521,7 @@ iomux is running. This may happen when working with code that has not called
                   ((not block)
                      #n)
                   (else
+                     ;(print "consing it to stream")
                      (cons block
                         (block-stream fd tail?)))))))
 
@@ -602,8 +552,15 @@ iomux is running. This may happen when working with code that has not called
       (define (port->byte-stream fd)
          (ledit
             (λ (block ll)
+               ;(print "port->byte-stream got block " block ", streaming it")
                (stream-chunk block (- (sizeb block) 1) ll))
             (block-stream fd #f)))
+
+      (define (file->list path) ; path -> vec | #false
+         (let ((port (maybe-open-file path)))
+            (if port
+               (force-ll (port->byte-stream port))
+               #f)))
 
       (define (port->tail-byte-stream fd)
          (ledit
@@ -688,9 +645,7 @@ iomux is running. This may happen when working with code that has not called
 
       ;; resolve dependency otherwise
       (define (fasl-save obj path)
-         (vector->file
-            (list->vector (fasl-encode obj))
-            path))
+         (list->file (fasl-encode obj) path))
 
       (define (fasl-load path fail-val)
          (let ((bs (file->byte-stream path)))

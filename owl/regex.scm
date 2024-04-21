@@ -30,7 +30,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
       (owl lazy)
       (owl math)
       (owl string)
-      (owl vector)
+      (owl vector-fun)
       (owl list-extra)
       (owl iff))
 
@@ -411,7 +411,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
             ((pair? x) x)
             ((null? x) x)
             ((string? x) (str-iter x))
-            ((vector? x) (vec-iter x))
+            ((vector? x) (vector-iter x))
             (else (error "how do i iterate " x))))
 
       ;; todo: now that the matchers are constructed here, the terminals /[^]...[$]/ could be handled externally!

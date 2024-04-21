@@ -1,9 +1,9 @@
 
 (import (owl sys))
 
-(print "init -> " (vector->file #u8(42 42 42) "tmp/app"))
+(print "init -> " (list->file '(42 42 42) "tmp/app"))
 
-(print "start -> " (file->vector "tmp/app"))
+(print "start -> " (file->list "tmp/app"))
 
 (print "1st size -> " (cdr (assq 'size (stat "tmp/app" #f))))
 
@@ -12,12 +12,12 @@
    (print "2nd size -> " (cdr (assq 'size (stat port #f))))
    (close-port port))
 
-(print "*** + append aaa\\n -> " (file->vector "tmp/app"))
+(print "*** + append aaa\\n -> " (file->list "tmp/app"))
 
 (let ((port (open-output-file "tmp/app")))
    (print-to port "bbb")
    (close-port port))
 
-(print "truncate + bbb -> " (file->vector "tmp/app"))
+(print "truncate + bbb -> " (file->list "tmp/app"))
 
 (print "remove -> " (unlink "tmp/app"))

@@ -1,8 +1,8 @@
 #| Owl Entry
 
-This file is the program that ends up being the ol binary. 
+This file is the program that ends up being the ol binary.
 
-Typically such simple command line program would consist of a few definitions 
+Typically such simple command line program would consist of a few definitions
 and library imports, eventually followed by the function of command line
 arguments that is the actual entry to the program.
 
@@ -10,8 +10,8 @@ A few complications arise from the fact that we are dealing with a compiler
 intended to compile itself.Most essentially, any regular dependencies left from
 the existing compiler to the next version of itself will cause a snowballing
 effect. Each new version of the compiler would have a larger proportion of old
-legacy code with it, leading to increasingly large compilers. Such dependencies 
-typically include things like addition, which would bring in the previous version 
+legacy code with it, leading to increasingly large compilers. Such dependencies
+typically include things like addition, which would bring in the previous version
 of bignum arithmetic.
 
 This, and some other selfcompilation issues, are mostly avoided or detected
@@ -99,9 +99,9 @@ accidental dependencies.
       '(owl-lisp r7rs exact-closed ratios exact-complex full-unicode immutable)))
 
 (define (path->string path)
-   (let ((data (file->vector path)))
+   (let ((data (file->byte-stream path)))
       (if data
-         (bytes->string (vector->list data))
+         (bytes->string data)
          #false)))
 
 (define (choose-mode s)
@@ -160,6 +160,7 @@ accidental dependencies.
             (list "ol: cannot run" path "because there was an error during loading:" why))
          2)))
 
+(import (owl vector-fun))
 (define about-owl
 "Owl Lisp -- a functional scheme
 Copyright (c) Aki Helin
@@ -168,6 +169,7 @@ Check out https://haltp.org/owl for more information.")
 (define usual-suspects
    (list
          put get del ff-fold fupd
+         (fold (λ (ff x) (put ff x x)) empty (iota 0 1 100)) ;; all kinds of nodes
          - + * /
          quotient gcd
          << < <= = >= > >>
@@ -183,7 +185,7 @@ Check out https://haltp.org/owl for more information.")
          thread-controller
          uncons lfold lmap
          rand seed->rands
-         (fold (λ (ff x) (put ff x x)) empty (iota 0 1 100)) ;; all kinds of nodes
+         vector-ref vector-set vector-iter vector-fold vector-foldr
          ))
 
 ;; handles $ ol -c stuff

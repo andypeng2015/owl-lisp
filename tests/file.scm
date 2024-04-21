@@ -6,6 +6,6 @@
    (close-port port))
 
 (lets
-   ((vec (file->vector "tmp/test")))
-   (print (list->string (vector->list vec))))
+   ((vec (file->list "tmp/test")))
+   (print (list->string vec)))
 

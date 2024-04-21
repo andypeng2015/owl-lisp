@@ -18,14 +18,16 @@
       vector
       vector?
       list->vector
+      make-vector
       vector->list
+      vector-length
       vector-ref   vref
       vector-set   vset
-      vec-map
-      vec-iter
-      vec-iterr
-      vec-fold
-      vec-foldr)
+      vector-map
+      vector-iter
+      vector-iterr
+      vector-fold
+      vector-foldr)
 
    (begin
 
@@ -166,11 +168,20 @@
                      (vmap (car node) bit fn)
                      (vmap (cdr node) bit fn))))))
 
-      (define (vec-map fn vec)
-         (lets ((root len hibit vec))
-            (mkt type-vector
-               (vmap root hibit fn)
-               len hibit)))
+      (define (vector-map fn vec)
+         (if (eq? (type vec) type-vector)
+            (lets ((root len hibit vec))
+               (mkt type-vector
+                  (vmap root hibit fn)
+                  len hibit))
+            (error "vector-map: not a vector: " vec)))
+
+      ;; length
+
+      (define (vector-length vec)
+         (if (eq? (type vec) type-vector)
+            (ref vec 2)
+            (error "vector-length: not a vector: " vec)))
 
       ;; iterator, left to right
 
@@ -185,11 +196,11 @@
                         (viter-node (car node) bit
                            (λ () (viter-node (cdr node) bit tail)))))))
 
-      (define (vec-iter vec)
+      (define (vector-iter vec)
          (if (eq? (type vec) type-vector)
             (lets ((root len hibit vec))
                (viter-node root hibit null))
-            (error "vec-iter: not a vector: " vec)))
+            (error "vector-iter: not a vector: " vec)))
 
       ;; iterator, right to left
 
@@ -204,24 +215,24 @@
                   (viterr-node (cdr node) bit
                      (λ () (viterr-node (car node) bit tail)))))))
 
-      (define (vec-iterr vec)
+      (define (vector-iterr vec)
          (if (eq? (type vec) type-vector)
             (lets ((root len hibit vec))
                (viterr-node root hibit null))
-            (error "vec-iterr: not a vector: " vec)))
+            (error "vector-iterr: not a vector: " vec)))
 
       ;; folds via iterator for now
 
-      (define (vec-fold o s v)
-         (lfold o s (vec-iter v)))
+      (define (vector-fold o s v)
+         (lfold o s (vector-iter v)))
 
-      (define (vec-foldr o s v)
-         (lfoldr o s (vec-iterr v)))
+      (define (vector-foldr o s v)
+         (lfoldr o s (vector-iterr v)))
 
       (define list->vector vec)
 
       (define (vector->list vec)
-         (force-ll (vec-iter vec)))
+         (force-ll (vector-iter vec)))
 
       (define vector-ref vref)
 
@@ -251,10 +262,10 @@
          (vector->list (list->vector '(a b))) = '(a b)
          (vector->list (list->vector (iota 0 1 100))) = (iota 0 1 100)
 
-         (vec-map (λ (x) (+ x 10)) (vector 1 2 3)) = (vector 11 12 13)
+         (vector-map (λ (x) (+ x 10)) (vector 1 2 3)) = (vector 11 12 13)
 
-         (vec-fold  - 0 (vector 1 2 3 4)) = (fold  - 0 (list 1 2 3 4))
-         (vec-foldr - 0 (vector 1 2 3 4)) = (foldr - 0 (list 1 2 3 4))
+         (vector-fold  - 0 (vector 1 2 3 4)) = (fold  - 0 (list 1 2 3 4))
+         (vector-foldr - 0 (vector 1 2 3 4)) = (foldr - 0 (list 1 2 3 4))
 
          (vset (vector 1 2 3) 0 42) = (vector 42 2 3)
          (vset (vector 1 2 3) 1 42) = (vector 1 42 3)
@@ -273,7 +284,7 @@
 ;(print "LIST FOLD + " len)
 ;,time (fold + 0 l)
 ;(print "VECTOR FOLD + " len ", fn 200ms , pairs 100ms")
-;,time (vec-fold + 0 v)
+;,time (vector-fold + 0 v)
 ;
 ;;(print "LIST FOLD lref " len)
 ;;,time (fold (lambda (last p) (lref l p)) 0 l)
