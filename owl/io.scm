@@ -106,7 +106,6 @@ iomux is running. This may happen when working with code that has not called
       (prefix (owl sys) sys-)
       (owl equal)
       (owl bytevector)
-      (owl vector)
       (owl render)
       (owl list)
       (owl symbol)
@@ -571,7 +570,7 @@ iomux is running. This may happen when working with code that has not called
       (define (port->meta-byte-stream fd)
          (ledit
             (λ (block ll)
-               (if (vector? block)
+               (if (bytevector? block)
                   (stream-chunk block (- (sizeb block) 1) ll)
                   (pair block ll)))
             (port->meta-block-stream fd)))
