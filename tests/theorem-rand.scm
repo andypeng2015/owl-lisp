@@ -598,6 +598,9 @@
                   v
                   (iota 0 1 (vector-length v)))
 
+      theorem vec-zip
+         ∀ v ∊ (Vector-of Short)
+            (vector-zip + v v) = (vector-map (λ (x) (* x 2)) v)
 
 ))
 

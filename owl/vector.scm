@@ -29,6 +29,7 @@
       vector-iterr
       vector-fold
       vector-foldr
+      vector-zip
       vector-append)
 
    (begin
@@ -54,15 +55,6 @@
                   (loop (>> n 1) (<< b 1))))))
 
       ;; vcons
-
-      (define (vcons-fn a b)
-         (cond
-            ((eq? a *pad*)
-               *pad*)
-            ((eq? b *pad*)
-               (λ (c) (c a *pad*)))
-            (else
-               (λ (c) (c a b)))))
 
       (define (vcons a b)
          (if (eq? a *pad*)
@@ -190,6 +182,9 @@
                (append lst (padding (- (next-pow len) len)))
                len)))
 
+      (define empty-vector
+         (vec '()))
+
       ;; vector mapping
 
       (define (vmap node bit fn)
@@ -268,6 +263,12 @@
       (define (vector-append v1 v2)
          (vector-fold vsnoc v1 v2))
 
+      (define (vector-zip op v1 v2)
+         (lfold vsnoc empty-vector
+            (lzip op
+               (vector-iter v1)
+               (vector-iter v2))))
+
       (define list->vector vec)
 
       (define (vector->list vec)
@@ -303,6 +304,8 @@
          (vector-snoc (vector 42 43) 44) = (vector 42 43 44)
 
          (vector-append (vector 1 2 3) (vector 4 5 6)) = (vector 1 2 3 4 5 6)
+
+         (vector-zip + (vector 1 2 3) (vector 10 20 30)) = (vector 11 22 33)
 
          (vector->list (list->vector '())) = '()
          (vector->list (list->vector '(a))) = '(a)
