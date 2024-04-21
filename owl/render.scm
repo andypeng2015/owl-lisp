@@ -97,7 +97,7 @@ or other formats.
                   (ilist #\# #\u #\8 (render (bytevector->list obj) tl)))
 
                ((vector? obj)
-                  (cons #\%
+                  (cons #\#
                      (render (vector->list obj) tl)))
 
                ((function? obj)
@@ -226,7 +226,7 @@ or other formats.
                   (ilist #\# #\u #\8 (ser sh (bytevector->list obj) k)))
 
                ((vector? obj)
-                  (cons #\%
+                  (cons #\#
                      (ser sh (vector->list obj) k))) ;; <- should convert incrementally!
 
                ((function? obj)
