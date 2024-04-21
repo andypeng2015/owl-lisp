@@ -196,6 +196,11 @@
                 (rs tail ((Rlist-of thing) rs)))
                (values rs (rcons head tail)))))))
 
+(define (Vector-of thing)
+   (λ (rs)
+      (lets ((rs vals ((List-of thing) rs)))
+         (values rs (list->vector vals)))))
+
 (define List (List-of Short))
 
 (define Rlist (Rlist-of Short))
@@ -543,7 +548,37 @@
 
 ))
 
-(define tests (append tests-1 tests-2 tests-3))
+(define tests-vector
+   (theory
+
+      theorem vec-construction
+         ∀ l ∊ (List-of Short)
+            (vector->list (list->vector l)) = l
+
+      theorem vec-fold
+         ∀ l ∊ (List-of Short)
+            (vector-fold - 0 (list->vector l)) = (fold - 0 l)
+
+      theorem vec-foldr
+         ∀ l ∊ (List-of Short)
+            (vector-foldr - 0 (list->vector l)) = (foldr - 0 l)
+
+      theorem vec-map
+         ∀ v ∊ (Vector-of Short)
+            (vector->list (vector-map (λ (x) (+ x 1)) v))
+               = (map (λ (x) (+ x 1)) (vector->list v))
+
+      theorem vec-ref-set
+         ∀ v ∊ (Vector-of Short)
+            v = (fold
+                  (λ (vp pos) (vector-set vp pos (vector-ref v pos)))
+                  v
+                  (iota 0 1 (vector-length v)))
+
+
+))
+
+(define tests (append tests-1 tests-2 tests-3 tests-vector))
 
 
 ;; Practice
