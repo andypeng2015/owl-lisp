@@ -160,7 +160,6 @@ accidental dependencies.
             (list "ol: cannot run" path "because there was an error during loading:" why))
          2)))
 
-(import (owl vector-fun))
 (define about-owl
 "Owl Lisp -- a functional scheme
 Copyright (c) Aki Helin

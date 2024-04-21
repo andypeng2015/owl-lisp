@@ -30,7 +30,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
       (owl lazy)
       (owl math)
       (owl string)
-      (owl vector-fun)
+      (owl vector)
       (owl list-extra)
       (owl iff))
 

@@ -15,7 +15,7 @@
       (owl list-extra)
       (owl string)
       (owl symbol)
-      (owl vector-fun)
+      (owl vector)
       (owl lazy)
       (owl proof)
       (prefix (owl parse) get-)

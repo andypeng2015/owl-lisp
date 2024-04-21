@@ -40,7 +40,7 @@ or other formats.
       (only (owl symbol) render-symbol symbol?)
       (only (owl bytevector) bytevector? bytevector->list)
       ;(prefix (owl vector) old-)
-      (only (owl vector-fun) vector? vector->list)
+      (only (owl vector) vector? vector->list)
       (only (owl math) render-number number?)
       (only (owl string) render-string string?))
 

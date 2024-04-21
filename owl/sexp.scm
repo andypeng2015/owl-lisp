@@ -23,7 +23,7 @@
       (owl list)
       (owl math extra)
       (owl bytevector)
-      (owl vector-fun)
+      (owl vector)
       (owl list-extra)
       (owl ff)
       (owl lazy)

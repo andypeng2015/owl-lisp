@@ -34,7 +34,7 @@ return the state words and raw signature bytes correspondingly.
       (owl math)
       (owl list)
       (owl list-extra)
-      (owl vector-fun)
+      (owl vector)
       (owl io)
       (owl string)
       (owl proof)

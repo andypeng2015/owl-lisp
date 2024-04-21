@@ -1,7 +1,5 @@
 (import (owl digest))
 
-(import (owl vector-fun)) ;; temporary
-
 (define shorten
    (string->regex "s/(....).....*(....)/\\1...\\2/"))
 

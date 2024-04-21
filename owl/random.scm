@@ -66,7 +66,7 @@ value.
       (owl list)
       (only (owl syscall) error)
       (owl tuple)
-      (owl vector-fun)
+      (owl vector)
       (owl bytevector)
       (owl list-extra)
       (owl rlist)
