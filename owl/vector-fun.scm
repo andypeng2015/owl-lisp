@@ -1,6 +1,7 @@
 
 ;; new experimental functional vectors with to-be support for assignment and push to end
 
+
 (define-library (owl vector-fun)
 
    (import
@@ -8,9 +9,10 @@
       (owl math integer)
       (owl list)
       (owl list-extra)
-      (owl syscall)
+      (only (owl syscall) error)
       (owl lazy)
-      (owl proof))
+      (owl proof)
+      )
 
    (export
       vector
@@ -19,7 +21,7 @@
       vector->list
       vector-ref   vref
       vector-set   vset
-      vector-map
+      vec-map
       vec-iter
       vec-iterr
       vec-fold
@@ -49,7 +51,7 @@
 
       ;; vcons
 
-      (define (vcons a b)
+      (define (vcons-fn a b)
          (cond
             ((eq? a *pad*)
                *pad*)
@@ -57,6 +59,11 @@
                (λ (c) (c a *pad*)))
             (else
                (λ (c) (c a b)))))
+
+      (define (vcons a b)
+         (if (eq? a *pad*)
+            *pad*
+            (cons a b)))
 
       ;; get
 
@@ -67,14 +74,20 @@
                ((x (fxand bit pos))
                 (bit _ (fx>> bit 1)))
                (if (eq? x 0)
-                  (root (λ (l r) (vref-find l bit pos)))
-                  (root (λ (l r) (vref-find r bit pos)))))))
+                  (vref-find (car root) bit pos)
+                  (vref-find (cdr root) bit pos)))))
 
       (define (vref vec pos)
-         (lets ((root len hibit vec))
-            (if (< pos len)
-               (vref-find root hibit pos)
-               (error "out of vector: " pos))))
+         (cond
+            ((not (eq? (type vec) type-vector))
+               (error "vector-ref: not a vector: " vec))
+            ((not (eq? (type pos) type-fix+))
+               (error "vector-ref: position out of fixnum range: " pos))
+            (else
+               (lets ((root len hibit vec))
+                  (if (< pos len)
+                     (vref-find root hibit pos)
+                     (error "out of vector: " pos))))))
 
       ;; set
 
@@ -87,15 +100,21 @@
                ((x (fxand bit pos))
                 (bit _ (fx>> bit 1)))
                (if (eq? x 0)
-                  (root (λ (l r) (vcons (vref-set l bit pos val) r)))
-                  (root (λ (l r) (vcons l (vref-set r bit pos val))))))))
+                  (vcons (vref-set (car root) bit pos val) (cdr root))
+                  (vcons (car root) (vref-set (cdr root) bit pos val))))))
 
       (define (vset vec pos val)
-         (lets ((root len hibit vec))
-            (if (< pos len)
-               (let ((tree (vref-set root hibit pos val)))
-                  (mkt type-vector tree len hibit))
-               (error "vector-set: out of vector: " pos))))
+         (cond
+            ((not (eq? (type vec) type-vector))
+               (error "vector-set: not a vector: " vec))
+            ((not (eq? (type pos) type-fix+))
+               (error "vector-set: position not a fixnum: " pos))
+            (else
+               (lets ((root len hibit vec))
+                  (if (< pos len)
+                     (let ((tree (vref-set root hibit pos val)))
+                        (mkt type-vector tree len hibit))
+                     (error "vector-set: out of vector: " pos))))))
 
 
       ;; construction
@@ -143,13 +162,11 @@
                (fn node))
             (else
                (let ((bit (>> bit 1)))
-                  (node
-                     (λ (l r)
-                        (vcons
-                           (vmap l bit fn)
-                           (vmap r bit fn))))))))
+                  (vcons
+                     (vmap (car node) bit fn)
+                     (vmap (cdr node) bit fn))))))
 
-      (define (vector-map fn vec)
+      (define (vec-map fn vec)
          (lets ((root len hibit vec))
             (mkt type-vector
                (vmap root hibit fn)
@@ -165,14 +182,14 @@
                (cons node tail))
             (else
                (lets ((bit _ (fx>> bit 1)))
-                  (node
-                     (λ (l r)
-                        (viter-node l bit
-                           (λ () (viter-node r bit tail)))))))))
+                        (viter-node (car node) bit
+                           (λ () (viter-node (cdr node) bit tail)))))))
 
       (define (vec-iter vec)
-         (lets ((root len hibit vec))
-            (viter-node root hibit null)))
+         (if (eq? (type vec) type-vector)
+            (lets ((root len hibit vec))
+               (viter-node root hibit null))
+            (error "vec-iter: not a vector: " vec)))
 
       ;; iterator, right to left
 
@@ -184,14 +201,14 @@
                (cons node tail))
             (else
                (lets ((bit _ (fx>> bit 1)))
-                  (node
-                     (λ (l r)
-                        (viterr-node r bit
-                           (λ () (viterr-node l bit tail)))))))))
+                  (viterr-node (cdr node) bit
+                     (λ () (viterr-node (car node) bit tail)))))))
 
       (define (vec-iterr vec)
-         (lets ((root len hibit vec))
-            (viterr-node root hibit null)))
+         (if (eq? (type vec) type-vector)
+            (lets ((root len hibit vec))
+               (viterr-node root hibit null))
+            (error "vec-iterr: not a vector: " vec)))
 
       ;; folds via iterator for now
 
@@ -214,25 +231,36 @@
          (list->vector args))
 
       (define (make-vector n . elem?)
-         (list->vector 
-            (make-list n 
+         (list->vector
+            (make-list n
                (if (null? elem?) #f (car elem?)))))
 
       (example
+
          (vector? (vector 1 2 3)) = #t
          (vector? (vector)) = #t
          (vector? (list 1 2 3)) = #f
+
+         (vector-ref (vector 1 2 3) 0) = 1
+         (vector-ref (vector 1 2 3) 1) = 2
+         (vector-ref (vector 1 2 3) 2) = 3
+         (vector-ref (make-vector 100 42) 99) = 42
+
          (vector->list (list->vector '())) = '()
          (vector->list (list->vector '(a))) = '(a)
          (vector->list (list->vector '(a b))) = '(a b)
          (vector->list (list->vector (iota 0 1 100))) = (iota 0 1 100)
-         (vector-ref (make-vector 100 42) 99) = 42
-         (vector-map (λ (x) (+ x 10)) (vector 1 2 3)) = (vector 11 12 13)
+
+         (vec-map (λ (x) (+ x 10)) (vector 1 2 3)) = (vector 11 12 13)
+
          (vec-fold  - 0 (vector 1 2 3 4)) = (fold  - 0 (list 1 2 3 4))
          (vec-foldr - 0 (vector 1 2 3 4)) = (foldr - 0 (list 1 2 3 4))
+
          (vset (vector 1 2 3) 0 42) = (vector 42 2 3)
          (vset (vector 1 2 3) 1 42) = (vector 1 42 3)
-         (vset (vector 1 2 3) 2 42) = (vector 1 2 42))
+         (vset (vector 1 2 3) 2 42) = (vector 1 2 42)
+
+      )
 
 ))
 
@@ -244,17 +272,21 @@
 ;
 ;(print "LIST FOLD + " len)
 ;,time (fold + 0 l)
-;(print "VECTOR FOLD + " len ", 100ms")
+;(print "VECTOR FOLD + " len ", fn 200ms , pairs 100ms")
 ;,time (vec-fold + 0 v)
 ;
 ;;(print "LIST FOLD lref " len)
 ;;,time (fold (lambda (last p) (lref l p)) 0 l)
-;(print "VECTOR FOLD vref " len ", 690ms functional fixnum -> 1.35s (pairs)")
+;(print "VECTOR FOLD vref " len ", 690ms fn -> 1.35s (pairs)")
 ;,time (fold (lambda (last p) (vref v p)) 0 l)
 ;
 ;;(print "LIST FOLD lset " len)
 ;;,time (fold (lambda (last p) (lset l p p)) 0 l)
-;(print "VECTOR FOLD vset " len ", 1.30s functional fixnum, 1.85s")
+;(print "VECTOR FOLD vset " len ", 1.30s fn, 1.85s")
 ;,time (fold (lambda (last p) (vector-set v p p)) 0 l)
 ;
+;(import (owl fasl))
+;
+;(print "list size: " (fold + 0 (map object-size (objects-below l))))
+;(print "vect size: " (fold + 0 (map object-size (objects-below v))))
 ;
