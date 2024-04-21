@@ -39,7 +39,7 @@ or other formats.
       (owl port)
       (only (owl symbol) render-symbol symbol?)
       (only (owl bytevector) bytevector? bytevector->list)
-      (prefix (owl vector) old-)
+      ;(prefix (owl vector) old-)
       (only (owl vector-fun) vector? vector->list)
       (only (owl math) render-number number?)
       (only (owl string) render-string string?))
@@ -93,11 +93,8 @@ or other formats.
                ((symbol? obj)
                   (render-symbol obj tl))
 
-               ((old-vector? obj)
-                  (cons #\#
-                     (if (bytevector? obj)
-                        (ilist #\u #\8 (render (bytevector->list obj) tl))
-                        (render (old-vector->list obj) tl))))
+               ((bytevector? obj)
+                  (ilist #\# #\u #\8 (render (bytevector->list obj) tl)))
 
                ((vector? obj)
                   (cons #\%
@@ -225,11 +222,8 @@ or other formats.
                ((symbol? obj)
                   (render-symbol obj (delay (k sh))))
 
-               ((old-vector? obj)
-                  (cons #\#
-                     (if (bytevector? obj)
-                        (ilist #\u #\8 (ser sh (bytevector->list obj) k))
-                        (ser sh (old-vector->list obj) k)))) ;; <- should convert incrementally!
+               ((bytevector? obj)
+                  (ilist #\# #\u #\8 (ser sh (bytevector->list obj) k)))
 
                ((vector? obj)
                   (cons #\%
