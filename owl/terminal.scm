@@ -194,7 +194,7 @@
          (ilist esc #\[ #\u lst))
 
       (define (cursor-top-left n)
-         (write-bytevector #(27 #\[ #\H) stdout))
+         (write-bytes stdout '(27 #\[ #\H)))
 
       ;;; Terminal input stream
 
@@ -366,7 +366,7 @@
       ;; ll → cols rows ll'
       (define (get-cursor-position ll)
          ;; request cursor position
-         (write-bytevector #(27 #\[ #\6 #\n) stdout)
+         (write-bytes stdout '(27 91 #\6 #\n))
          (wait-cursor-position ll))
 
       (define (get-terminal-size ll)

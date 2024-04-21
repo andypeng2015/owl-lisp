@@ -253,7 +253,7 @@
       (owl math)
       (owl math extra)
       (owl bytevector)
-      (owl vector)
+      (owl vector-fun)
       (owl port)
       (only (owl symbol) string->symbol symbol? symbol=? symbol->string)
       (only (owl sexp) list->number)

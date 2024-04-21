@@ -22,7 +22,8 @@
       (owl string)
       (owl list)
       (owl math extra)
-      (owl vector)
+      (owl bytevector)
+      (owl vector-fun)
       (owl list-extra)
       (owl ff)
       (owl lazy)
@@ -351,6 +352,18 @@
                   (get-epsilon val))))
             res))
 
+      (define (byte? x)
+         (and (eq? (type x) type-fix+)
+              (>= x 0)
+              (<= x 255)))
+
+      ;(define (list->any-vector lst)
+      ;   (if (all byte? lst)
+      ;      (begin
+      ;         (print-to stderr (list "warning: bytevector" lst))
+      ;         (list->bytevector lst))
+      ;      (list->vector lst)))
+
       (define (get-hash-prefixed parser)
          (get-parses
             ((skip get-hash)
@@ -381,7 +394,7 @@
                                (val (get-natural base))
                                (verify (lesser? val 256) '(bad u8)))
                               val))))
-                     (raw fields type-bytevector))
+                     (list->bytevector fields))
                   (get-parses
                      ((bang (get-imm #\!))
                       (line get-rest-of-line))
