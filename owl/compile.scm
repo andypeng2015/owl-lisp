@@ -23,7 +23,6 @@ of C and FASL when compiling to C.
       (owl ff)
       (owl symbol)
       (owl bytevector)
-      (owl vector)
       (owl equal)
       (owl function)
       (owl list-extra)
@@ -61,12 +60,11 @@ of C and FASL when compiling to C.
             (object-closure node)))
 
       (define (file->string path)
-         (bytes->string
-            (vec-iter
-               (let ((vec (file->vector path)))
-                  (if vec
-                     vec
-                     (error "Unable to load: " path))))))
+         (let ((port (open-input-file path)))
+            (if port
+               (bytes->string
+                  (port->byte-stream port))
+               (error "Unable to load: " path))))
 
       (define rts-source
          (list->bytevector
