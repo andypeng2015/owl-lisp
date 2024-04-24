@@ -311,9 +311,37 @@ word mkstring(char *s) {
       max = len > MAXOBJ ? MAXPAYL + 1 : (len - 1) * W,
       sl = MIN2(max-1, strlen(s));
 
-
    strncpy((char *)fp + W, s, sl);
    return mkraw(TSTRING, sl);
+}
+
+word mkrat(int64_t p, int64_t q) {
+   word s = 2, *ob, po = onum(p, 1), qo = onum(q, 1);
+
+   allocate(s+1, ob);
+   *ob = make_header(s+1, TRAT);
+
+   ob[1] = po;
+   ob[2] = qo;
+
+   return (word)ob;
+}
+
+word mkfloat(float f) {
+   int64_t v = 1, m = f < 0;
+   f = ABS(f);
+
+   if (f >= (float)INT64_MAX)
+      return IFALSE;
+
+   while ((float)(f - (int64_t)f) > 0.0) {
+      f *= 10, v *= 10;
+      if (v < 0) /* v overflew */
+        return IFALSE;
+   }
+
+
+   return mkrat(m ? -f : f, v);
 }
 
 /*** Primops called from VM and generated C-code ***/
