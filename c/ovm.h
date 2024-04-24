@@ -12,7 +12,9 @@ typedef intptr_t wdiff;
 /*** Macros ***/
 
 #define MIN2(a,b)                   ((a)<(b)?(a):(b))
+#define ABS(a)                      ((a<0)?-(a):(a))
 #define mkport(fd)                  make_immediate(fd, TPORT)
+#define cstr(s)                     ((char*)s+W) /* word as cstring */
 #define IPOS                        8 /* offset of immediate payload */
 #define SPOS                        16 /* offset of size bits in header immediate values */
 #define TPOS                        2  /* offset of type bits in header */
@@ -61,6 +63,7 @@ typedef intptr_t wdiff;
 #define TBYTECODE                   16
 #define TPROC                       17
 #define TCLOS                       18
+#define TRAT                        42
 #define F(value)                    make_immediate(value, TNUM)
 #define stringp(ob)                 (allocp(ob) && (V(ob) & make_header(0, 63)) == make_header(0, TSTRING))
 #define FLAG                        1
@@ -93,4 +96,6 @@ word mkint(uint64_t x);
 int64_t cnum(word a);
 word onum(int64_t n, uint s);
 word mkstring(char *s);
+word mkrat(int64_t p, int64_t q);
+word mkfloat(float f);
 #endif
