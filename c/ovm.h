@@ -11,6 +11,12 @@ typedef intptr_t wdiff;
 
 /*** Macros ***/
 
+#define car(l)                      G(l, 1)
+#define cdr(l)                      G(l, 2)
+#define PTR(t)                      mkseq((byte*)&t, sizeof(uintptr_t), TBVEC)
+#define cptr(v)                     ((void*)*(uintptr_t*)(v+W))
+#define mkstring(s)                 mkseq(s, strlen(s), TSTRING)
+#define mkbvec(vp, n)               mkseq(vp, n, TBVEC)
 #define MIN2(a,b)                   ((a)<(b)?(a):(b))
 #define ABS(a)                      ((a<0)?-(a):(a))
 #define mkport(fd)                  make_immediate(fd, TPORT)
@@ -95,7 +101,7 @@ word mkpair(word h, word a, word d);
 word mkint(uint64_t x);
 int64_t cnum(word a);
 word onum(int64_t n, uint s);
-word mkstring(char *s);
 word mkrat(int64_t p, int64_t q);
 word mkfloat(float f);
+word mkseq(uint8_t *v, unsigned long n, uint T);
 #endif
