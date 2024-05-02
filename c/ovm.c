@@ -306,13 +306,13 @@ word mkraw(uint type, hval len) {
    return (word)ob;
 }
 
-word mkstring(char *s) {
+word mkseq(uint8_t *v, ulong n, uint T) {
    size_t len = memend - fp,
       max = len > MAXOBJ ? MAXPAYL + 1 : (len - 1) * W,
-      sl = MIN2(max-1, strlen(s));
+      N = MIN2(max-1, n);
 
-   strncpy((char *)fp + W, s, sl);
-   return mkraw(TSTRING, sl);
+   memcpy((uint8_t*)fp + W, v, N);
+   return mkraw(T, N);
 }
 
 word mkrat(int64_t p, int64_t q) {
