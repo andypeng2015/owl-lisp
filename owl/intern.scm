@@ -27,6 +27,7 @@ Value interning and conversions
       (owl syscall)
       (owl list)
       (owl math)
+      (owl io)
       (owl function)
       (owl ff)
       (owl tuple)
@@ -38,13 +39,17 @@ Value interning and conversions
 
       (define empty-symbol-tree #false)
 
+      (define less-val #false)
+      (define equal-val 0)
+      (define more-val 1)
+
       ; #false = s1 is less, 0 = equal, 1 = s1 is more
       (define (walk s1 s2)
          (cond
             ((null? s1)
                (cond
-                  ((pair? s2) #false)
-                  ((null? s2) 0)
+                  ((pair? s2) less-val)
+                  ((null? s2) equal-val)
                   (else (walk s1 (s2)))))
             ((pair? s1)
                (cond
@@ -54,9 +59,9 @@ Value interning and conversions
                          (b bs s2))
                         (cond
                            ((eq? a b) (walk as bs))
-                           ((lesser? a b) #false)
+                           ((lesser? a b) less-val)
                            (else #true))))
-                  ((null? s2) 1)
+                  ((null? s2) more-val)
                   (else (walk s1 (s2)))))
             (else (walk (s1) s2))))
 
@@ -68,6 +73,16 @@ Value interning and conversions
 
       ; lookup node str sym -> node' sym'
 
+      (define (left node)
+         (if node (ref node 1) node))
+
+      (define (right node)
+         (if node (ref node 3) node))
+
+      (define (weight node)
+         (if node (ref node 4) 0))
+
+      ;; #(l sym r) → #(l sym r weight)
       (define (maybe-lookup-symbol node str)
          (if node
             (lets
@@ -82,7 +97,35 @@ Value interning and conversions
                      (maybe-lookup-symbol (ref node 3) str))))
             #false))
 
-      ;; node is an unbalanced trie of symbols (F | (Tuple L sym R))
+      (define (cons-tree l s r)
+         (tuple l s r
+            (+ 1 (+ (weight l) (weight r)))))
+
+      ; (A x B) y C → A x (B y C)
+      (define (rot-right l y C)
+         (lets ((A x B wl l))
+            (cons-tree A x
+               (cons-tree B y C))))
+
+      ; A x (B y C) → (A x B) y C
+      (define (rot-left A x r)
+         (lets ((B y C _ r))
+            (cons-tree
+               (cons-tree A x B)
+               y C)))
+
+      (define (balance l sym r)
+         (let ((wl (weight left))
+               (wr (weight right)))
+            (cond
+               ((> wl (+ wr 2))
+                  (rot-right l sym r))
+               ((< (+ wl 2) wr)
+                  (rot-left l sym r))
+               (else
+                  (cons-tree l sym r)))))
+
+      ;; node is a balanced trie of symbols (F | (Tuple L sym R <depth>))
       (define (put-symbol node sym)
          (if node
             (lets
@@ -90,14 +133,18 @@ Value interning and conversions
                 (res (compare (symbol->string sym) (symbol->string this))))
                (cond
                   ((eq? res 0)
-                     (set node 2 sym))
+                     (balance #f sym #f))
                   (res
-                     (set node 1
-                        (put-symbol (ref node 1) sym)))
+                     (balance
+                        (put-symbol (ref node 1) sym)
+                        (ref node 2)
+                        (ref node 3)))
                   (else
-                     (set node 3
+                     (balance
+                        (ref node 1)
+                        (ref node 2)
                         (put-symbol (ref node 3) sym)))))
-            (tuple #false sym #false)))
+            (tuple #false sym #false 1)))
 
       ;; note, only leaf strings for now
       (define (string->interned-symbol root str)

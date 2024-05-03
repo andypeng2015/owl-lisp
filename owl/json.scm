@@ -83,7 +83,6 @@
                 (get-either get-exponent (get-epsilon 1))))
             (* (* sign (+ (chars->num chars) decimal-part)) exponent)))
 
-
       (define get-list-end
          (get-parses
             ((skip (get-imm 93)))
@@ -195,7 +194,7 @@
       (define get-string
          (get-parses
             ((skip (get-imm 34))
-             (runes (get-greedy-plus get-string-char))
+             (runes (get-greedy-star get-string-char))
              (skip (get-imm 34)))
             (list->string runes)))
 
@@ -211,7 +210,10 @@
              (skip (get-imm #\:))
              (v (get-json))
              (skip maybe-whitespace))
-            (cons (string->symbol k) v)))
+            (cons
+               ;(string->symbol k)
+               k
+               v)))
 
       (define (get-object-first get-json)
          (get-parses
@@ -304,6 +306,7 @@
                res)))
 
       (example
+
          ;; single expressions
          (parse-json "0") = 0
          (parse-json "42") = 42
@@ -319,8 +322,8 @@
          (parse-json "[1]") = (vector 1)
          (parse-json "[1, 2, 3]") = (vector 1 2 3)
          (parse-json "{}") = '()
-         (parse-json "{\"foo\": 42}") = '((foo . 42))
-         (parse-json "{\"foo\": 42, \"bar\": 43}") = '((foo . 42) (bar . 43))
+         (parse-json "{\"foo\": 42}") = '(("foo" . 42))
+         (parse-json "{\"foo\": 42, \"bar\": 43}") = '(("foo" . 42) ("bar" . 43))
          (parse-json "\"a\\nb\"") = "a\nb"
          (parse-json "\"\\u03BB\"") = "λ"
          (parse-json "\"\\uD834\\uDD1E\"") = (list->string (list #x1D11E)) ;;   𝄞
@@ -329,10 +332,6 @@
          (force-ll (byte-stream->json-stream (string->bytes "1"))) = (list 1)
          (force-ll (byte-stream->json-stream (string->bytes "  1  "))) = (list 1)
          (force-ll (byte-stream->json-stream (string->bytes "  1 \n\t 2 \r\n"))) = (list 1 2)
-      )
 
-))
+)))
 
-;(import (owl vector-fun))
-;(import (owl json))
-;(print (vector->list (parse-json "[1, 2, 3, 4]")))
