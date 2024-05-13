@@ -46,6 +46,12 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
       (define (epsilon ls buff ms cont)
          (cont ls buff ms))
 
+      ;; ^, match nothing matched with great success
+      (define (beginning ls buff ms cont)
+         (if (null? buff)
+            (cont ls buff ms)
+            #false))
+
       ;; $, match input being null
       (define (fini ls buff ms cont)
          (cond
@@ -53,7 +59,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
             ((pair? ls) #false)
             (else (fini (ls) buff ms cont))))
 
-      ;; ., match anyting (note, POSIX requires this to not match some value(s?))
+      ;; ., match anything (note, POSIX requires this to not match some value(s?))
       (define (dot ls buff ms cont)
          (cond
             ((null? ls) #false)
@@ -76,7 +82,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
             accept
             (error "match string cannot yet contain a " cp)))
 
-      (define (pred fn) ;; match match a specific (fixnum) code point
+      (define (pred fn) ;; match a specific (fixnum) code point
          (define (accept ls buff ms cont)
             (cond
                ((null? ls) #false)
@@ -170,7 +176,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
 
       ;; note that all repetitions could be implemented with a generic repeater. here
       ;; we splice them to several smaller ones, mainly because small parsing functions
-      ;; are prettier, and all mathmaticians would like to do with just star anyway,
+      ;; are prettier, and all mathematicians would like to do with just star anyway,
       ;; so it will be given an important role.
 
       ;;; greedy base quantifiers
@@ -511,7 +517,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
                                     (if submatch
                                        (append submatch (cdr tl))
                                        tl))) ;; todo: add a fail cont and complain about bad backreference
-                              ((eq? op #\\) 
+                              ((eq? op #\\)
                                  tl) ; \\
                               ((eq? op #\n)
                                  (cons #\newline (cdr tl)))
@@ -519,7 +525,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
                                  (cons #\tab (cdr tl)))
                               ((eq? op #\r)
                                  (cons #\return (cdr tl)))
-                              (else 
+                              (else
                                  ;; todo: unhandeld quote warning should turn up at parse time
                                  tl)))))
                   (else
@@ -570,11 +576,14 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
       ;;; Regexp string parsing
       ;;;
 
-      (define get-dot  ;; .
-         (get-parses ((foo (get-imm 46))) dot))
+      (define get-dot
+         (get-parses ((foo (get-imm #\.))) dot))
 
-      (define get-fini ;; $
-         (get-parses ((foo (get-imm 36))) fini))
+      (define get-beginning
+         (get-parses ((foo (get-imm #\^))) beginning))
+
+      (define get-fini
+         (get-parses ((foo (get-imm #\$))) fini))
 
       ;; maybe get a ?
       (define get-altp
@@ -815,6 +824,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
             ((regex ;; parse a single regexp thing
                (one-of
                   get-dot
+                  get-beginning
                   get-fini
                   ;; todo: merge the parenthetical ones later
                   (get-parses ;; (?:...), non-capturing submatch
@@ -922,7 +932,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
       (define get-replace-char
          (get-either
             (get-parses ;; quoted terminal
-               ((skip (get-imm #\\)) 
+               ((skip (get-imm #\\))
                 (char (get-imm #\/)))
                char)
             (get-parses ;; something other than the terminal
@@ -944,7 +954,7 @@ syntax ref of portable scheme regexps (Dorai Sitaram): http://evalwhen.com/prege
              (skip (get-imm delim))  ;; delimiter
              (rep (get-star get-replace-char))
              (skip (get-imm delim)) ;; closing /
-             (all? get-maybe-g)) 
+             (all? get-maybe-g))
             (make-replacer rex rep all? start?)))
 
       (define get-sexp-regex

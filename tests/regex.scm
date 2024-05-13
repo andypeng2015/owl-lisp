@@ -190,6 +190,9 @@
       ("c/\\t/" "a\tb\tc" ("a" "b" "c"))
       ("c/[ \\t\\n\\r]+/" "a  \tb\tc\t\r\td" ("a" "b" "c" "d"))
       ("m/^\\*\\+\\?$/" "*+?" #true)
+      ("m/(^|a)b/" "b" #true)
+      ("m/(^|a)b/" "ab" #true)
+      ("m/(^|a)b/" "xab" #true)
       ))
 
 ;; run a small battery of tests during load to check for issues
