@@ -92,3 +92,8 @@ For further documentation and updates, see:
 
   https://gitlab.com/owl-lisp
 
+
+## Links
+
+   Libraries and graphics: https://krzysckh.org/
+

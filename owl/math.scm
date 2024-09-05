@@ -9,7 +9,7 @@ You can also use specific (owl math X) libraries if necessary.
 
    (export
 
-      ;; from (owl math integer>
+      ;; from (owl math integer)
       quotient << >>
       band bior bxor fx-width
       ncar ncdr fx-greatest
@@ -23,7 +23,11 @@ You can also use specific (owl math X) libraries if necessary.
       (exports (owl math complex))
 
       ;; extra stuff
-      (exports (owl math extra)))
+      (exports (owl math extra))
+
+      ;; local
+      quotrem
+      )
 
    (import
       (owl core)
@@ -46,4 +50,6 @@ You can also use specific (owl math X) libraries if necessary.
       (owl math complex)
       (owl math extra))
 
-   (begin))
+   (begin
+      (define quotrem truncate/)
+      ))
