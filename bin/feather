@@ -65,7 +65,8 @@
           comment "output file")
 ;       (prelude  "-p" "--prelude" has-arg default "doc/manual.md"
 ;          comment "documentation prelude file")
-       (title "-t" "--title" has-arg default ,(str "Owl Lisp " *owl-version*))
+       (title    "-t" "--title" has-arg default ,(str "Owl Lisp " *owl-version*))
+       (sig?     "-s" "--signatures" comment "try to find signatures for functions")
        )))
 
 
@@ -125,6 +126,7 @@
                 (sexps (list->sexps content #false #false)) ;; module is in one sexp
                 (lib-name (maybe cadr (sselect sexps '(define-library))))
                 (exports (maybe cdr (sselect sexps '(define-library export))))
+                (code (maybe cdr (sselect sexps '(define-library begin))))
                 (initial-doc
                       (find-initial-documentation content))
 
@@ -143,6 +145,7 @@
                      (put 'length (length content))
                      (maybe-put 'name lib-name)
                      (maybe-put 'exports exports)
+                     (maybe-put 'code code)
                      (maybe-put 'examples
                         (if (null? examples)
                            #f
@@ -185,8 +188,14 @@
       (else
          (error "weird example: " (list (car example) " in " example)))))
 
+(define (sig-of doc sym)
+   (car* (sselect-all (get doc 'code) `(define ,sym))))
 
-(define (render-documentation doc)
+(define (maybe-sig doc sym)
+   (let ((s (sig-of doc sym)))
+      (if (null? s) sym s)))
+
+(define (render-documentation doc sig?)
    (if (get doc 'markdown)
       (bytes->string (get doc 'markdown))
       (str
@@ -196,7 +205,7 @@
          "\n"
          "Exported values:\n\n"
          (foldr
-            (λ (x tl) (str " - `" x "`\n" tl))
+            (λ (x tl) (str " - `" (if sig? (maybe-sig doc x) x) "`\n" tl))
             "" (get doc 'exports #null))
          "\n"
          (if (get doc 'examples #f)
@@ -222,6 +231,8 @@
             (else
                (lets
                    ((docs (foldr gather-documentation #null extras))
+                    (sig?
+                        (get opts 'sig?))
                      (output-path
                         (get opts 'output))
                      (output-port
@@ -230,7 +241,7 @@
                   (for-each
                      (λ (doc-node)
                         (print-to output-port
-                           (render-documentation doc-node)))
+                           (render-documentation doc-node sig?)))
                      docs)
                   (close-port output-port)
                   (print (get opts 'output) " is done.")
