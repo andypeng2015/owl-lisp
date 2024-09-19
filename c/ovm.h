@@ -103,5 +103,5 @@ int64_t cnum(word a);
 word onum(int64_t n, uint s);
 word mkrat(int64_t p, int64_t q);
 word mkfloat(float f);
-word mkseq(uint8_t *v, unsigned long n, uint T);
+word mkseq(uint8_t *v, uint64_t n, uint T);
 #endif
