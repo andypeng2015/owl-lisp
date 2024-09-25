@@ -775,10 +775,10 @@ iomux is running. This may happen when working with code that has not called
                       (waked x (_poll2 rs ws timeout)))
                      (if waked
                         (lets ((rs ws alarms (wakeup rs ws alarms waked x)))
-                           (muxer rs ws alarms)))
+                           (muxer rs ws alarms))
                         (begin
                            (next-thread)
-                           (muxer rs ws alarms)))))
+                           (muxer rs ws alarms))))))
             (let ((now (time-ms)))
                ;;; alarms and next is not up yet
                (if (< now (caar alarms))
@@ -792,10 +792,10 @@ iomux is running. This may happen when working with code that has not called
                             (waked x (_poll2 rs ws timeout)))
                            (if waked
                               (lets ((rs ws alarms (wakeup rs ws alarms waked x)))
-                                 (muxer rs ws alarms)))
+                                 (muxer rs ws alarms))
                               (begin
                                  (next-thread)
-                                 (muxer rs ws alarms)))))
+                                 (muxer rs ws alarms))))))
                   ;; the bell tolls
                   (lets
                      ((alarm (car alarms))
