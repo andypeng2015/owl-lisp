@@ -316,32 +316,37 @@ word mkseq(uint8_t *v, uint64_t n, uint T) {
 }
 
 word mkrat(int64_t p, int64_t q) {
-   word s = 2, *ob, po = onum(p, 1), qo = onum(q, 1);
-
-   allocate(s+1, ob);
-   *ob = make_header(s+1, TRAT);
-
+   // reduce using gcd-euclid
+   int64_t a = p;
+   int64_t b = q;
+   while (b != 0) {
+      int64_t t = b;
+      b = a % b;
+      a = t;
+   }
+   a = a < 0 ? -a : a; // abs of gcd
+   if (a != 0) {
+      p /= a;
+      q /= a;
+   }
+   if (q < 0) {
+      q = -q; // make the denominator positive
+      p = -p;
+   }
+   if (q <= 0) {
+      // q is zero or INT64_MIN so we cannot make a positive denominator using int64_t
+      return IFALSE;
+   }
+   word po = onum(p, 1);
+   if (q == 1) {
+      return po; // denominator is one so just return numerator
+   }
+   word *ob, qo = onum(q, 1);
+   allocate(3, ob);
+   *ob = make_header(3, TRAT);
    ob[1] = po;
    ob[2] = qo;
-
    return (word)ob;
-}
-
-word mkfloat(float f) {
-   int64_t v = 1, m = f < 0;
-   f = ABS(f);
-
-   if (f >= (float)INT64_MAX)
-      return IFALSE;
-
-   while ((float)(f - (int64_t)f) > 0.0) {
-      f *= 10, v *= 10;
-      if (v < 0) /* v overflew */
-        return IFALSE;
-   }
-
-
-   return mkrat(m ? -f : f, v);
 }
 
 /*** Primops called from VM and generated C-code ***/

@@ -143,6 +143,11 @@ random-test: bin/vm bin/ol fasl/ol.fasl
 	sh tests/run random bin/vm fasl/ol.fasl
 	sh tests/run random bin/ol
 
+mkrat-test: tests/mkrat/ext.c tests/mkrat/test.scm
+	bin/ol -o tests/mkrat/test.c tests/mkrat/test.scm
+	$(CC) -g $(CFLAGS) $(LDFLAGS) -Ic -o tests/mkrat/test -DPRIM_CUSTOM tests/mkrat/ext.c tests/mkrat/test.c
+	tests/mkrat/test
+
 ## Automatically generated data
 
 owl/unicode-char-folds.scm:
