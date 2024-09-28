@@ -316,32 +316,35 @@ word mkseq(uint8_t *v, uint64_t n, uint T) {
 }
 
 word mkrat(int64_t p, int64_t q) {
+   int s = (p < 0) ^ (q < 0); // sign of result
    // reduce using gcd-euclid
-   int64_t a = p;
-   int64_t b = q;
+   int64_t a = ABS(p);
+   int64_t b = ABS(q); // abs to avoid processor exception INT64_MIN / -1
    while (b != 0) {
       int64_t t = b;
       b = a % b;
       a = t;
    }
-   a = a < 0 ? -a : a; // abs of gcd
    if (a != 0) {
       p /= a;
       q /= a;
    }
    if (q < 0) {
-      q = -q; // make the denominator positive
+      q = -q; // make the denominator positive (see below for INT64_MIN case)
       p = -p;
    }
-   if (q <= 0) {
-      // q is zero or INT64_MIN so we cannot make a positive denominator using int64_t
-      return IFALSE;
+   if (q == 0) {
+      return IFALSE; // quotient is zero so undefined rational
    }
-   word po = onum(p, 1);
-   if (q == 1) {
-      return po; // denominator is one so just return numerator
+   word *ob, qo, po;
+   // Using s here handles the case when p is negative but result should be
+   // positive; this only happens for INT64_MIN -> INT64_MAX + 1
+   po = onum(p, s);
+   //po = onum(p, (p >= 0 || s));
+   if (q == 1 || p == 0) {
+      return po; // denominator is one (or arbitrary) so just return numerator
    }
-   word *ob, qo = onum(q, 1);
+   qo = onum(q, 0); // onum(q,0) makes a positive denominator for all cases
    allocate(3, ob);
    *ob = make_header(3, TRAT);
    ob[1] = po;
@@ -423,12 +426,13 @@ word onum(int64_t n, uint s) {
       t = TNUMN;
       n = -n;
    }
-   if (n > FMAX) {
-      word p = mkint(n);
+   uint64_t u = n;
+   if (u > FMAX) {
+      word p = mkint(u);
       header(p) = h;
       return p;
    }
-   return make_immediate(n, t);
+   return make_immediate(u, t);
 }
 
 static word prim_set(word wptr, hval pos, word val) {
