@@ -18,8 +18,29 @@
     (sys-prim 104 #f #f #f) ; report
     )
 
-(define (rat-test)
-    ; TODO more using Owl random p/q
+(define (rat-test-1 p q)
+    ; TODO - in reduced form? non-zero denom? = (/ p q)?
+    ;; perhaps separately compare mkrat numerator and denominator to (/ p q)'s
+    ;(print "rat-test " p " / " q)
+    (if (= (/ p q) (mkrat p q))
+        #t
+        (begin (print "ng (mkrat " p " " q " -> " (mkrat p q)) #f))
+)
+
+; https://github.com/dcurrie/minstd64e
+
+(define A #x21935dc2e417e6615a3a5a07fd848ba1)
+(define C 1)
+(define word63 #x7FFFFFFFFFFFFFFF)
+(define word128 #xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF)
+(define (minstd_64e rs)
+    (let* ((rs (band (+ (* rs A) C) word128))
+           (u (>> rs 64)) ; unsigned result
+           (v (if (> u word63) (- word63 u) u))) ; random int64_t
+        (values rs v)))
+
+(define (rat-test n)
+    ; special cases
     (if (= (/ #x-8000000000000000 #x-8000000000000000) (mkrat #x-8000000000000000 #x-8000000000000000))
         (print "ok (mkrat #x-8000000000000000 #x-8000000000000000)")
         (print "ng (/ #x-8000000000000000 #x-8000000000000000) " (mkrat #x-8000000000000000 #x-8000000000000000)))
@@ -56,6 +77,14 @@
     (if (= (/ #x-8000000000000000 -3) (mkrat #x-8000000000000000 -3))
         (print "ok (mkrat #x-8000000000000000 -3)")
         (print "ng (/ #x-8000000000000000 -3) " (/ #x-8000000000000000 -3) (mkrat #x-8000000000000000 -3)))
+    ; more using Owl random p/q
+    (let loop ((n n) (rs 19510715) (succ 0) (fail 0))
+        (lets ((rs p (minstd_64e rs))
+               (rs q (minstd_64e rs))
+               (ok (rat-test-1 p q)))
+            (if (> n 0)
+                (loop (- n 1) rs (+ succ (if ok 1 0)) (+ fail (if ok 0 1)))
+                (print "random rat-test " succ " pass " fail " fail"))))
     )
 
 (define (onum n s)
@@ -78,8 +107,12 @@
 
 (λ (_)
   (hello-from-c)
-  (print (mkrat-approx 1 2))
+  (print (mkrat-approx 5 10))
   ;(onum-test)
-  (rat-test)
-  (run-accuracy-check 10000) ; about 9 seconds for 1000000 tests
+  (let ((ts (time)))
+    (rat-test 10000) ; about 110 seconds for 1000000
+    (print "took " (- (time) ts) " s"))
+  (let ((ts (time)))
+    (run-accuracy-check 100000) ; about 89 seconds for 10000000 tests
+    (print "took " (- (time) ts) " s"))
   0)
