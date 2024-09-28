@@ -340,7 +340,6 @@ word mkrat(int64_t p, int64_t q) {
    // Using s here handles the case when p is negative but result should be
    // positive; this only happens for INT64_MIN -> INT64_MAX + 1
    po = onum(p, s);
-   //po = onum(p, (p >= 0 || s));
    if (q == 1 || p == 0) {
       return po; // denominator is one (or arbitrary) so just return numerator
    }

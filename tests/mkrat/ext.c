@@ -21,106 +21,15 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 **
 */
-#include <math.h>
+
+#include "mkrat_approx.c"
+
 #include <stdio.h>
 #include <stdlib.h>
-#include <stdint.h>
 #include <string.h>
-#include <limits.h>
-#include <float.h>
-
-#include "ovm.h"
+//#include <float.h>
 
 static int verbose = 0;
-
-// Convert a double to an owl rational
-//
-static word mkrat_approx(double xin)
-{
-    const double eps = 1.0e-014; // "near zero" termination limit for remainder
-
-    double x = fabs(xin);
-    if (x > (double )LONG_MAX) return IFALSE; // not representable with int64_t
-
-    uint64_t a2 = (uint64_t )x; // floor, since x is positive; fits in int64_t
-
-    uint64_t pnm1 = 1u; // p[n-1] initialized to p[1]
-    uint64_t qnm1 = 0u; // q[n-1] initialized to q[1]
-    uint64_t pn = a2;   // p[n  ] initialized to p[2]
-    uint64_t qn = 1u;   // q[n  ] initialized to q[2]
-
-    double r = x - (double )a2; // the remainder of the continuing fraction
-
-    while (r > eps)
-    {
-        // next a[n+1] and p[n+1] / q[n+1]
-        uint64_t anp1 = (uint64_t )(1.0 / r);
-        uint64_t pnp1 = anp1 * pn + pnm1;
-        uint64_t qnp1 = anp1 * qn + qnm1;
-
-        // if (verbose > 2) printf("r: %g anp1: %llu\n", r, anp1);
-
-        // test for overflow and exceeding int64_t limits
-        if (   anp1 == 0   // "can't" happen, but protects against divide by zero
-            || ((anp1 * pn) / anp1) != pn  // multiply overflowed u64
-            || ((anp1 * qn) / anp1) != qn  // multiply overflowed u64
-            || (anp1 * pn) > LONG_MAX      // multiply overflowed u63
-            || (anp1 * qn) > LONG_MAX      // multiply overflowed u63
-            || pnp1 > LONG_MAX  // sum too large
-            || qnp1 > LONG_MAX  // sum too large
-        ) {
-            if (verbose > 2)
-                printf("Overflow %llu; %llu / %llu; %llu / %llu\n", anp1, pn, qn, pnm1, qnm1);
-            // XXX - semi-convergents could be added here:
-            // for (K from an/2 to an-1) K * pn + pnm1, K * qn + qnm1
-            // but this requires weeding out semi-convergents that are not best
-            // approximations, and perhaps not worth the trouble
-            break;
-        }
-        pnm1 = pn;
-        pn = pnp1;
-        qnm1 = qn;
-        qn = qnp1;
-        r = (1.0 / r) - (double )anp1;
-
-        if (verbose > 1) printf("C %llu / %llu\n", pn, qn);
-    }
-    pn = (xin < 0) ? -pn : pn; // apply sign of input
-    if (qn ==1)
-    {
-        if (verbose > 0) printf("I %lld\n",  pn);
-    }
-    else
-    {
-        if (verbose > 0) printf("R %lld / %lld\n", pn, qn);
-    }
-    return mkrat(pn, qn);
-}
-
-// Convert an owl rational to a double
-//
-static double cdouble(word x)
-{
-    if (allocp(x))
-    {
-        if (is_type(*(word *)x,TRAT))
-        {
-            int64_t p = cnum(car(x));
-            int64_t q = cnum(cdr(x));
-            return (double )((long double )p / (long double )q);
-        }
-        if (header(x) == NUMHDR || header(x) == NUMNHDR)
-        {
-            return (double )cnum(x);
-        }
-        //fprintf(stderr,"type is %lu\n", (*(word *)x & (63 << TPOS)) >> TPOS);
-    }
-    else if (is_type(x,TNUM)||is_type(x,TNUMN)) {
-        return (double )cnum(x);
-    }
-    //fprintf(stderr,"type is %lu\n", (x & (63 << TPOS)) >> TPOS);
-    return -1.0/0.0;
-}
 
 static int64_t rat_p(word r)
 {
