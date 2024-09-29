@@ -161,10 +161,11 @@ prim_custom(int op, word a, word b, word c)
         }
         case 101:
         {
-            word r = mkrat_approx((double )((long double )cnum(a) / (long double )cnum(b)));
+            double d = (double )((long double )cnum(a) / (long double )cnum(b));
+            word r = mkrat_approx(d);
             //if (r == IFALSE) printf("Made rat: %lld  / %lld -> #f\n", cnum(a), cnum(b));
             //else printf("Made rat: %lld / %lld\n", rat_p(r), rat_q(r));
-            printf("Made rat: %lld  / %lld ->\n", cnum(a), cnum(b));
+            printf("Made rat: %lld  / %lld -> %a ->\n", cnum(a), cnum(b), d);
             return r;
         }
         case 102:

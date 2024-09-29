@@ -19,8 +19,8 @@
     )
 
 (define (rat-test-1 p q)
-    ; TODO - in reduced form? non-zero denom? = (/ p q)?
-    ;; perhaps separately compare mkrat numerator and denominator to (/ p q)'s
+    ; = compares mkrat numerator and denominator to (/ p q)'s
+    ; so this also tests that mkrat produces the reduced form
     ;(print "rat-test " p " / " q)
     (if (= (/ p q) (mkrat p q))
         #t
@@ -154,6 +154,8 @@
   (print (mkrat-approx 0 0))   ;  NaN test
   (print (mkrat-approx 1 0))   ; +inf test
   (print (mkrat-approx -1 0))  ; -inf test
+  (print (mkrat-approx 1 word63)) ; min+
+  (print (mkrat-approx word63 1)) ; max+
   (sys-prim 107 #f #f #f)      ; cdouble(#f)
   ;(onum-test)
   (let ((ts (time)))
