@@ -162,7 +162,9 @@ prim_custom(int op, word a, word b, word c)
         case 101:
         {
             word r = mkrat_approx((double )((long double )cnum(a) / (long double )cnum(b)));
-            printf("Made rat: %lld / %lld\n", rat_p(r), rat_q(r));
+            //if (r == IFALSE) printf("Made rat: %lld  / %lld -> #f\n", cnum(a), cnum(b));
+            //else printf("Made rat: %lld / %lld\n", rat_p(r), rat_q(r));
+            printf("Made rat: %lld  / %lld ->\n", cnum(a), cnum(b));
             return r;
         }
         case 102:
@@ -187,6 +189,13 @@ prim_custom(int op, word a, word b, word c)
         case 106:
         {
             return mkrat(cnum(a), cnum(b));
+        }
+        case 107:
+        {
+            double x = cdouble(IFALSE); // pass in #f to get a NaN
+            if (x != x) printf("ok cdouble(#f) -> NaN\n");
+            else printf("ng cdouble(#f) -> %g\n", x);
+            break;
         }
     }
     return IFALSE;

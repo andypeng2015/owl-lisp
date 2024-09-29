@@ -35,6 +35,7 @@ static word mkrat_approx(double xin)
 
     double x = fabs(xin);
     if (x > (double )LONG_MAX) return IFALSE; // not representable with int64_t
+    if (x != x) return IFALSE; // NaN
 
     uint64_t a2 = (uint64_t )x; // floor, since x is positive; fits in int64_t
 
@@ -98,5 +99,5 @@ static double cdouble(word x)
     {
         return (double )cnum(x);
     }
-    return -1.0/0.0;
+    return 0.0/0.0; // NaN
 }
