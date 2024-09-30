@@ -149,6 +149,7 @@
 
 (λ (_)
   (hello-from-c)
+  (print (mkrat -9223372036854775808 9223372036854775807))
   (print (mkrat-approx 5 10))
   (print (mkrat-approx 10 5))
   (print (mkrat-approx 0 0))   ;  NaN test
