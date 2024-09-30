@@ -316,32 +316,39 @@ word mkseq(uint8_t *v, uint64_t n, uint T) {
 }
 
 word mkrat(int64_t p, int64_t q) {
-   word s = 2, *ob, po = onum(p, 1), qo = onum(q, 1);
-
-   allocate(s+1, ob);
-   *ob = make_header(s+1, TRAT);
-
+   int s = (p < 0) ^ (q < 0); // sign of result
+   // reduce using gcd-euclid
+   int64_t a = ABS(p);
+   int64_t b = ABS(q); // abs to avoid processor exception INT64_MIN / -1
+   while (b != 0) {
+      int64_t t = b;
+      b = a % b;
+      a = t;
+   }
+   if (a != 0) {
+      p /= a;
+      q /= a;
+   }
+   if (q < 0) {
+      q = -q; // make the denominator positive (see below for INT64_MIN case)
+      p = -p;
+   }
+   if (q == 0) {
+      return IFALSE; // quotient is zero so undefined rational
+   }
+   word *ob, qo, po;
+   // Using s here handles the case when p is negative but result should be
+   // positive; this only happens for INT64_MIN -> INT64_MAX + 1
+   po = onum(p, s);
+   if (q == 1 || p == 0) {
+      return po; // denominator is one (or arbitrary) so just return numerator
+   }
+   qo = onum(q, 0); // onum(q,0) makes a positive denominator for all cases
+   allocate(3, ob);
+   *ob = make_header(3, TRAT);
    ob[1] = po;
    ob[2] = qo;
-
    return (word)ob;
-}
-
-word mkfloat(float f) {
-   int64_t v = 1, m = f < 0;
-   f = ABS(f);
-
-   if (f >= (float)INT64_MAX)
-      return IFALSE;
-
-   while ((float)(f - (int64_t)f) > 0.0) {
-      f *= 10, v *= 10;
-      if (v < 0) /* v overflew */
-        return IFALSE;
-   }
-
-
-   return mkrat(m ? -f : f, v);
 }
 
 /*** Primops called from VM and generated C-code ***/
@@ -418,12 +425,13 @@ word onum(int64_t n, uint s) {
       t = TNUMN;
       n = -n;
    }
-   if (n > FMAX) {
-      word p = mkint(n);
+   uint64_t u = n;
+   if (u > FMAX) {
+      word p = mkint(u);
       header(p) = h;
       return p;
    }
-   return make_immediate(n, t);
+   return make_immediate(u, t);
 }
 
 static word prim_set(word wptr, hval pos, word val) {
