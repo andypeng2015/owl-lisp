@@ -39,7 +39,7 @@ cycle. In this case you would do something like:
 
 ```
 $ make clean
-$ make
+$ make bin/vm
 $ bin/vm fasl/init.fasl --run ext/example/program.scm
 ```
 
