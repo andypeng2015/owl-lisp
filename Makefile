@@ -25,10 +25,11 @@ documentation: owl doc/ol.1.gz doc/ovm.1.gz
 bin/vm: c/vm.c
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $?
 
-c/_vm.c: c/ovm.c c/ovm.h
+c/_vm.c: c/ovm.c c/ovm.h ext/*/*.c
 	# remove comments and most white-space
 	#sed -f bin/compact.sed $? >$@
-	cat c/ovm.h c/ovm.c > c/_vm.c
+	#cat c/ovm.h c/ovm.c > c/_vm.c
+	bin/make_c.sh
 
 c/vm.c: c/_vm.c
 	echo 'static void *heap = 0;' | cat - $? >$@

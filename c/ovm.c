@@ -351,6 +351,8 @@ word mkrat(int64_t p, int64_t q) {
 #include "fp_api.c"
 #endif
 
+// EXTENSION FUNCTIONS HERE
+
 /*** Primops called from VM and generated C-code ***/
 
 static hval prim_connect(word *host, word port, word type) {
@@ -835,6 +837,7 @@ static word prim_sys(word op, word a, word b, word c) {
          return ITRUE; }
       case 47:
          return isatty(immval(a)) ? ITRUE : IFALSE;
+// EXTENSION DISPATCH HERE
       default:
 #ifdef PRIM_CUSTOM
          return prim_custom(immval(op), a, b, c);
