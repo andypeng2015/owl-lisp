@@ -58,3 +58,19 @@ $ ./test
 ext_example(11,22) = 29
 29
 ```
+
+## Anatomy of an Extension
+
+Extensions are in separate directories under ext/. Each extension has a file
+main.c, which holds functions to be included in the VM after macros and
+globals, and dispatch.c, which handles calling the functions with chosen
+opcodes. The extensions are called from Owl via `(sys-prim <opcode> A B C)`,
+where opcode is the one handled via case in dispatch.c, and A, B and c are
+arbitrary Owl values.
+
+If an Owl library is defined for the extension, it is recommended to be in the
+same directory as the rest of the extension. This allows the extensions to be
+checked out form external repositories. Extension Owl libraries can be imported
+with e.g. `(import (ext example main))` as usual. It is recommended to have
+some kind of test of the functionality in the library, so that it will fail to
+load if the wrong binary is used.
