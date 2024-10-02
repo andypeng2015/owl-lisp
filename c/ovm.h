@@ -103,4 +103,11 @@ int64_t cnum(word a);
 word onum(int64_t n, uint s);
 word mkrat(int64_t p, int64_t q);
 word mkseq(uint8_t *v, uint64_t n, uint T);
+#ifdef PRIM_CUSTOM
+word prim_custom(int op, word a, word b, word c);
+#endif
+#ifdef PRIM_FP_API
+word mkrat_approx(double xin);
+double cdouble(word x);
+#endif
 #endif

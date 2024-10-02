@@ -13,3 +13,4 @@ lib
 web-manual.md
 *.bin
 *.~undo-tree~
+.vscode

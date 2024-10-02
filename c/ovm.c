@@ -24,10 +24,6 @@
 #include "ovm.h"
 #endif
 
-#ifdef PRIM_CUSTOM
-word prim_custom(int op, word a, word b, word c);
-#endif
-
 #ifndef EMULTIHOP
 #define EMULTIHOP -1
 #endif
@@ -350,6 +346,10 @@ word mkrat(int64_t p, int64_t q) {
    ob[2] = qo;
    return (word)ob;
 }
+
+#ifdef PRIM_FP_API
+#include "fp_api.c"
+#endif
 
 /*** Primops called from VM and generated C-code ***/
 
