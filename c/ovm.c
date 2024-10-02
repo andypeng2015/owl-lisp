@@ -318,16 +318,16 @@ word mkseq(uint8_t *v, uint64_t n, uint T) {
 word mkrat(int64_t p, int64_t q) {
    int s = (p < 0) ^ (q < 0); // sign of result
    // reduce using gcd-euclid
-   int64_t a = ABS(p);
-   int64_t b = ABS(q); // abs to avoid processor exception INT64_MIN / -1
+   uint64_t a = ABS(p); // use unsigned and abs to avoid
+   uint64_t b = ABS(q); // processor exception INT64_MIN / -1
    while (b != 0) {
-      int64_t t = b;
+      uint64_t t = b;
       b = a % b;
       a = t;
    }
    if (a != 0) {
-      p /= a;
-      q /= a;
+      p /= (int64_t )a;
+      q /= (int64_t )a;
    }
    if (q < 0) {
       q = -q; // make the denominator positive (see below for INT64_MIN case)

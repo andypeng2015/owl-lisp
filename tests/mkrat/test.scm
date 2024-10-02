@@ -83,6 +83,9 @@
         (print "ok (mkrat 0 #x8000000000000000)")
         (print "ng (mkrat 0 #x8000000000000000) " (mkrat 0 #x8000000000000000)))
     ; MIN_INT64
+    (if (= (/ -9223372036854775808 9223372036854775807) (mkrat -9223372036854775808 9223372036854775807))
+        (print "ok (mkrat -9223372036854775808 9223372036854775807)")
+        (print "ng (/ -9223372036854775808 9223372036854775807) " (mkrat -9223372036854775808 9223372036854775807)))
     (if (= (/ #x-8000000000000000 #x-8000000000000000) (mkrat #x-8000000000000000 #x-8000000000000000))
         (print "ok (mkrat #x-8000000000000000 #x-8000000000000000)")
         (print "ng (/ #x-8000000000000000 #x-8000000000000000) " (mkrat #x-8000000000000000 #x-8000000000000000)))
@@ -149,6 +152,7 @@
 
 (λ (_)
   (hello-from-c)
+  ;(print (mkrat -9223372036854775808 9223372036854775807))
   (print (mkrat-approx 5 10))
   (print (mkrat-approx 10 5))
   (print (mkrat-approx 0 0))   ;  NaN test
@@ -159,9 +163,9 @@
   (sys-prim 107 #f #f #f)      ; cdouble(#f)
   ;(onum-test)
   (let ((ts (time)))
-    (rat-test 10000) ; about 110 seconds for 1000000
+    (rat-test 10000) ; about 1214 seconds for 10000000
     (print "took " (- (time) ts) " s"))
   (let ((ts (time)))
-    (run-accuracy-check 100000) ; about 89 seconds for 10000000 tests
+    (run-accuracy-check 100000) ; about 980 seconds for 100000000 tests
     (print "took " (- (time) ts) " s"))
   0)
