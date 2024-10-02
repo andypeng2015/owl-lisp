@@ -145,7 +145,8 @@ random-test: bin/vm bin/ol fasl/ol.fasl
 
 mkrat-test: tests/mkrat/ext.c tests/mkrat/test.scm
 	bin/ol -o tests/mkrat/test.c tests/mkrat/test.scm
-	$(CC) -g $(CFLAGS) $(LDFLAGS) -Ic -o tests/mkrat/test -DPRIM_CUSTOM tests/mkrat/ext.c tests/mkrat/test.c
+	$(CC) -g $(CFLAGS) $(LDFLAGS) -Ic -o tests/mkrat/test \
+		-DPRIM_CUSTOM -DPRIM_FP_API tests/mkrat/ext.c tests/mkrat/test.c
 	tests/mkrat/test
 
 ## Automatically generated data

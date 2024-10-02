@@ -22,12 +22,14 @@ THE SOFTWARE.
 **
 */
 
-#include "mkrat_approx.c"
+#include "ovm.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 //#include <float.h>
+#include <math.h>
+#include <limits.h>
 
 static int verbose = 0;
 
