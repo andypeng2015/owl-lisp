@@ -5,11 +5,14 @@
   (import
     (owl core)
     (owl math)
+    (owl math rational)
+    (owl math extra)
     (owl list)
     (owl char)
     (only (owl syscall) error)
     (owl render)
     (owl string)
+    (owl io) ; debug
     (scheme base))
 
 (begin
@@ -27,37 +30,49 @@
         ((null? lst) n)
         (else (loop (cdr lst) (+ n 1))))))
 
+  (define (pad-left ask res tal)
+    (let woop ((wid (length-upto res tal)) (res res))
+        (if (>= wid ask) res (woop (+ wid 1) (cons #\space res)))))
+
+  (define (render-f num digs tl)
+    (cond ((eq? (type num) type-rational)
+           (lets ((pum (abs num))
+                  (q r (truncate/ (numerator pum) (denominator pum)))
+                  (d (quotient (* r (expt 10 digs)) (denominator pum)))
+                  (tlr (if (> digs 0) (cons #\. (render-number d tl 10)) tl))
+                  (tln (render-number q tlr 10)))
+              (if (negative? num) (cons #\- tln) tln)))
+          ;; complex as two ~f format nums
+          ((eq? (type num) type-complex)
+           (lets ((nr ni num)
+                  (tli (render-f ni digs (cons #\i tl))))
+            (render-f nr digs (if (= (car tli) #\-) tli (cons #\+ tli)))))
+          ((number? num)
+           (lets ((d (expt 10 digs))
+                  (tlr (if (> digs 0) (cons #\. (cdr (render-number d tl 10))) tl)))
+            (render-number num tlr 10)))
+          (else
+           (render num tl))))
+
   (define (format format-string . objects)
     (runes->string
       (let loop ((format-list (string->runes format-string))
                   (objects objects))
         (cond ((null? format-list) '())
               ((char=? (car format-list) #\~)
-                (if (null? (cdr format-list))
-                    (fmt-error "Incomplete escape sequence")
-                    (let plop ((format-list (cdr format-list))
-                               (d-arg 0) ; for ~[w[,d]]? format parameters
-                               (w-arg 0) ;  or ~[w[,'c]]? format parameters
-                               (in-width? #t))
+                (let plop ((format-list (cdr format-list))
+                            (d-arg 0) ; for ~[w[,d]]? format parameters
+                            (w-arg 0) ;  or ~[w[,'c]]? format parameters
+                            (in-width? #t))
+                  (if (null? format-list)
+                      (fmt-error "Incomplete escape sequence")
                       (case (car format-list)
-                        ((#\a)
-                          (if (null? objects)
-                            (fmt-error "No value for escape sequence")
-                            (lets ((tal (loop (cdr format-list) (cdr objects)))
-                                   (res (render (car objects) tal))
-                                   (wid (length-upto res tal)))
-                              (let woop ((wid wid) (res res))
-                                (if (>= wid w-arg) res (woop (+ wid 1) (cons #\space res)))))))
-                        ((#\s)
-                          (if (null? objects)
-                            (fmt-error "No value for escape sequence")
-                            (lets ((tal (loop (cdr format-list) (cdr objects)))
-                                   (res (render* (car objects) tal))
-                                   (wid (length-upto res tal)))
-                              (let woop ((wid wid) (res res))
-                                (if (>= wid w-arg) res (woop (+ wid 1) (cons #\space res)))))))
-                        ((#\%)
+                        ((#\% #\&)
                           (cons #\newline (loop (cdr format-list) objects)))
+                        ((#\_)
+                          (cons #\space (loop (cdr format-list) objects)))
+                        ((#\t #\T)
+                          (cons #\tab (loop (cdr format-list) objects)))
                         ((#\~)
                           (cons #\~ (loop (cdr format-list) objects)))
                         ((#\0 #\1 #\2 #\3 #\4 #\5 #\6 #\7 #\8 #\9)
@@ -70,18 +85,28 @@
                           (if in-width?
                               (plop (cdr format-list) d-arg w-arg #f)
                               (fmt-error "too many commas in format directive")))
-                        ((#\f) ; TODO use d-arg and do rat to decimal conversion!
+                        ((#\a #\A)
                           (if (null? objects)
                             (fmt-error "No value for escape sequence")
                             (lets ((tal (loop (cdr format-list) (cdr objects)))
-                                   (res (render (car objects) tal))
-                                   (wid (length-upto res tal)))
-                              (let woop ((wid wid) (res res))
-                                (if (>= wid w-arg) res (woop (+ wid 1) (cons #\space res)))))))
+                                   (res (render (car objects) tal)))
+                              (pad-left w-arg res tal))))
+                        ((#\s #\S)
+                          (if (null? objects)
+                            (fmt-error "No value for escape sequence")
+                            (lets ((tal (loop (cdr format-list) (cdr objects)))
+                                   (res (render* (car objects) tal)))
+                              (pad-left w-arg res tal))))
+                        ((#\f #\F)
+                          (if (null? objects)
+                            (fmt-error "No value for escape sequence")
+                            (lets ((tal (loop (cdr format-list) (cdr objects)))
+                                   (res (render-f (car objects) d-arg tal)))
+                              (pad-left w-arg res tal))))
                         (else
                           (fmt-error "Unrecognized escape sequence"))))))
-                (else
-                  (cons (car format-list) (loop (cdr format-list) objects)))))))
+              (else
+                (cons (car format-list) (loop (cdr format-list) objects)))))))
 
 ))
 
@@ -90,4 +115,9 @@
 (format "~a ~s~%" "foo" "bar")            → "foo \"bar\"\n"
 (format "~a ~s ~11a~%" "foo" "bar" "baz") → "foo \"bar\"         baz\n"
 (format "~a ~s ~1a~%" "foo" "bar" "baz")  → "foo \"bar\" baz\n"
-|#
+(format "~10,4f~%" 45)                    → "   45.0000\n"
+(format "~10,4f~%" 45.99888)              → "   45.9988\n"
+(format "~10,4f~%" -45.99888)             → "  -45.9988\n"
+(format "~10,4f~%" "foo")                 → "       foo\n"
+(format "~10,2f~%" 1-2/3i)                → "1.00-0.66i\n"
+
