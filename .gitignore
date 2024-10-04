@@ -14,3 +14,4 @@ web-manual.md
 *.bin
 *.~undo-tree~
 .vscode
+.DS_Store
