@@ -24,7 +24,7 @@ cd ..
 # inline the content to correct place
 
 cat c/ovm.h c/ovm.c \
-   | sed -e "/\/\/ EXTENSION FUNCTIONS HERE/{r ext/functions.c" -e "d}" \
-   | sed -e "/\/\/ EXTENSION DISPATCH HERE/{r ext/dispatch.c" -e "d}" \
+   | sed -e "/\/\/ EXTENSION FUNCTIONS HERE/{r ext/functions.c" -e "d" -e "}" \
+   | sed -e "/\/\/ EXTENSION DISPATCH HERE/{r ext/dispatch.c" -e "d" -e "}" \
    > c/_vm.c
 
