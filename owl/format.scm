@@ -253,9 +253,9 @@ the arg is another format-string and the following arg is a list of arguments;
     (cond ((eq? to #f)
            (runes->string (render-format '() format-string objects)))
           ((eq? to #t)
-           (write-bytes stdout (render-format to format-string objects)))
+           (write-bytes stdout (render-format '() format-string objects)))
           ((port? to)
-           (write-bytes to (render-format to format-string objects)))
+           (write-bytes to (render-format '() format-string objects)))
           ((or (pair? to) (null? to))
            (render-format to format-string objects))
           ((string? to) ; assume it's a format string
