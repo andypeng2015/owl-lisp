@@ -163,7 +163,7 @@ the arg is another format-string and the following arg is a list of arguments;
   (define (render-format tl format-string objects)
     (let loop ((format-list (string->runes format-string))
                 (objects objects))
-      (cond ((null? format-list) '())
+      (cond ((null? format-list) tl)
             ((and (char=? (car format-list) #\~)
                   (not (null? (cdr format-list)))
                   (char=? (cadr format-list) #\newline))
@@ -284,6 +284,8 @@ the arg is another format-string and the following arg is a list of arguments;
 
     (format #f "⦑ ~c ⦒\n" #\⚝)  = "⦑ ⚝ ⦒\n"
     (format #f "⦑ ~9c ⦒\n" #\⚝) = "⦑ ⚝ ⦒\n" ; width param ignored for ~c
+
+    (format (format '() "bar") "foo") = (string->runes "foobar")
 
     (format #f "abc~
             ~d def~
