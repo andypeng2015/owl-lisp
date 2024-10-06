@@ -456,6 +456,25 @@ static void setdown() {
    tcsetattr(0, TCSANOW, &tsettings); /* return stdio settings */
 }
 
+word ext_unary(word a) {
+   return onum(cnum(a), 0);
+}
+
+word ext_binary(word a, word b) {
+   return onum(cnum(a) + cnum(b), 0);
+}
+
+word ext_trinary(word a, word b, word c) {
+   return onum(cnum(a) + cnum(b) + cnum(c), 0);
+}
+
+void *ext_functions[] = {
+   (void *) ext_unary,
+   (void *) ext_binary,
+   (void *) ext_trinary
+};
+
+
 static word do_poll(word, word, word);
 
 /* system- and io primops */
@@ -1222,6 +1241,18 @@ invoke: /* nargs and regs ready, maybe gc and execute ob */
       case 51: /* cons a b r */
          A2 = cons(A0, A1);
          NEXT(3);
+      case 52: { /* unary extension call, 1 return value */
+         A2 = ((word (*)(word))ext_functions[cnum(A0)])(A1);
+         NEXT(3);
+      }
+      case 53: { /* binary extension call, 1 return value */
+         A3 = ((word (*)(word, word))ext_functions[cnum(A0)])(A1, A2);
+         NEXT(4);
+      }
+      case 54: { /* trinary extension call, 1 return value */
+         A4 = ((word (*)(word, word, word))ext_functions[cnum(A0)])(A1, A2, A3);
+         NEXT(5);
+      }
       case 57: { /* jmp-var-args a hi lo */
          uint needed = *ip;
          if (acc == needed) {

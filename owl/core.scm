@@ -698,7 +698,11 @@
             (tuple 'fxqr         26 3 3 fxqr)  ;; (fxdiv ah al b) -> qh ql r
             (tuple 'fx*          39 2 2 fx*)   ;; (fx* a b)      ;; 2 out
             (tuple 'fx>>         58 2 2 fx>>)   ;; (fx>> a b) -> hi lo, lo are the lost bits
-            (tuple 'sys-prim     63 4 1 sys-prim)))
+            (tuple 'sys-prim     63 4 1 sys-prim)
+            (tuple 'ext-unary    52 2 1 'missing-primcall-function-1) ;; add funcs later
+            (tuple 'ext-binary   53 3 1 'missing-primcall-function-2)
+            (tuple 'ext-trinary  54 4 1 'missing-primcall-function-3)
+            ))
 
       ;; warning: O(n)
       (define (opcode->primop op)
