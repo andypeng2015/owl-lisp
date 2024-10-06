@@ -96,7 +96,7 @@ the arg is another format-string and the following arg is a list of arguments;
 
 |#
 
-;; format.scm
+;; format.scm: written by Doug Currie in 2024
 
 (define-library (owl format)
   (export
