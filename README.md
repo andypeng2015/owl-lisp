@@ -55,8 +55,7 @@ easy to compile programs for different platforms. Owl programs can be
 compiled with ol to C-files, which can be compiled to standalone binaries
 without needing any owl-specific support files or libraries. The C files
 also work on 32- and 64-bit systems, and compile as such at least on
-Linux, OpenBSD, and macOS or can be cross-compiled to Windows executables
-with MinGW.
+Linux, OpenBSD, and macOS.
 
 For example, to build a hello world program:
 ```
