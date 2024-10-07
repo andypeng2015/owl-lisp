@@ -280,6 +280,9 @@ the arg is another format-string and the following arg is a list of arguments;
     (format #f "#x~8,'0x~%" 253)              = "#x000000fd\n"
     (format #f "#b~8,'0b~%" 253)              = "#b11111101\n"
 
+    (format "~0,4f~%" (/ 1 1000))             = "0.0010\n"
+    (format "~0,4f~%" (* 1 1000))             = "1000.0000\n"
+
     (format #f "~5,'*d" 12) = "***12"
     (format #f "~5,'0d" 12) = "00012"
     (format #f "~3d"  1234) = "1234"  ; width param ignored, too small
