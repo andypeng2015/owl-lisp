@@ -439,26 +439,26 @@ Extra Math Functions
          (sqrt-integer-approx 2 6)  = (values 1572584048032918633353217/1111984844349868137938112 #f)
       )
 
-      (define (sqrt-noncomplex-approx x iters)
+      (define (sqrt-rational-approx x iters)
          (cond
             ((eq? (type x) type-complex)
-               (error 'sqrt-noncomplex-approx " complex"))
+               (error 'sqrt-rational-approx " complex"))
+            ((negative? x) ;; also errors if non-numeric
+               (lets ((n nits (sqrt-rational-approx (- 0 x) iters)))
+                  (values (complex 0 n) nits)))
             ((eq? (type x) type-rational)
                (lets ((n nits (sqrt-integer-approx (ncar x) iters))
                       (d dits (sqrt-integer-approx (ncdr x) iters)))
-                  (values (/ n d) (and nits dits))))
-            ;; integer or fix (otherwise negative? will give an error)
-            ((negative? x)
-               (lets ((n nits (sqrt-integer-approx (- 0 x) iters)))
-                  (values (* 0+1i n) nits)))
+                  (values (rational n d) (and nits dits))))
+            ;; integer or fix
             (else
                (sqrt-integer-approx x iters))))
 
       (define (sqrt-complex-approx c iters)
          (lets ((re im c)
                 (norm nits (sqrt-integer-approx (+ (* re re) (* im im)) iters))
-                (u uits (sqrt-noncomplex-approx (/ (+ norm re) 2) iters))
-                (v vits (sqrt-noncomplex-approx (/ (- norm re) 2) iters))
+                (u uits (sqrt-rational-approx (/ (+ norm re) 2) iters))
+                (v vits (sqrt-rational-approx (/ (- norm re) 2) iters))
                 (vs (if (negative? im) (- 0 v) v))
                 (s0 (complex u vs))
                 (sr (if (< v 0) (* -1 s0) s0)))
@@ -469,11 +469,12 @@ Extra Math Functions
             ((eq? (type x) type-complex)
                (sqrt-complex-approx x iters))
             (else
-               (sqrt-noncomplex-approx x iters))))
+               (sqrt-rational-approx x iters))))
 
       (example
          (sqrt-approx -4 6)  = (values 0+2i #t)
          (sqrt-approx 1/4 6) = (values 1/2 #t)
+         (sqrt-approx -1/4 6) = (values 0+1/2i #t)
          (sqrt-approx 5+12i 6) = (values 3+2i #t)
       )
 
