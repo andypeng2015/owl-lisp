@@ -145,7 +145,9 @@ the arg is another format-string and the following arg is a list of arguments;
                   (scale (expt 10 digs))
                   (xnum (round (* unum scale)))
                   (q r (truncate/ xnum scale))
-                  (tlr (if (> digs 0) (cons #\. (render-number r tl 10)) tl))
+                  (tlr (if (> digs 0)
+                        (cons #\. (pad-left-with #\0 digs (render-number r tl 10) tl))
+                        tl))
                   (tln (render-number q tlr 10)))
               (if (negative? num) (cons #\- tln) tln)))
           ;; complex as two ~f format nums
