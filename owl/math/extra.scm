@@ -449,7 +449,7 @@ Extra Math Functions
             ((eq? (type x) type-rational)
                (lets ((n nits (sqrt-integer-approx (ncar x) iters))
                       (d dits (sqrt-integer-approx (ncdr x) iters)))
-                  (values (rational n d) (and nits dits))))
+                  (values (/ n d) (and nits dits))))
             ;; integer or fix
             (else
                (sqrt-integer-approx x iters))))
@@ -475,6 +475,8 @@ Extra Math Functions
          (sqrt-approx -4 6)  = (values 0+2i #t)
          (sqrt-approx 1/4 6) = (values 1/2 #t)
          (sqrt-approx -1/4 6) = (values 0+1/2i #t)
+         (sqrt-approx 1/10 3) = (values 68432/216401 #f)
+         (sqrt-approx -1/10 3) = (values 0+68432/216401i #f)
          (sqrt-approx 5+12i 6) = (values 3+2i #t)
       )
 
