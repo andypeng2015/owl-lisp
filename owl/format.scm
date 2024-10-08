@@ -145,7 +145,9 @@ the arg is another format-string and the following arg is a list of arguments;
                   (scale (expt 10 digs))
                   (xnum (round (* unum scale)))
                   (q r (truncate/ xnum scale))
-                  (tlr (if (> digs 0) (cons #\. (render-number r tl 10)) tl))
+                  (tlr (if (> digs 0)
+                        (cons #\. (pad-left-with #\0 digs (render-number r tl 10) tl))
+                        tl))
                   (tln (render-number q tlr 10)))
               (if (negative? num) (cons #\- tln) tln)))
           ;; complex as two ~f format nums
@@ -277,6 +279,9 @@ the arg is another format-string and the following arg is a list of arguments;
 
     (format #f "#x~8,'0x~%" 253)              = "#x000000fd\n"
     (format #f "#b~8,'0b~%" 253)              = "#b11111101\n"
+
+    (format "~0,4f~%" (/ 1 1000))             = "0.0010\n"
+    (format "~0,4f~%" (* 1 1000))             = "1000.0000\n"
 
     (format #f "~5,'*d" 12) = "***12"
     (format #f "~5,'0d" 12) = "00012"
