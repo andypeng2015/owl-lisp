@@ -244,6 +244,15 @@
 
 (define (succ x) (+ x 1))
 
+;; sqrt-approx, but assume we can get an exact solution in a bounded number of step
+(define (sqrt-approx-exact a)
+   (lets ((a b (sqrt-approx a 20)))
+      (if b
+         a
+         (begin
+            (print "Did not find exact solution in fixed steps. Maybe increase.")
+            #f))))
+
 (define tests-1
 
    (theory
@@ -383,6 +392,18 @@
       theorem sqrt-square
          ∀ a ∊ Nat
             a = (sqrt (* a a))
+
+      theorem sqrt-approx
+         ∀ a ∊ Nat
+            a = (sqrt-approx-exact (* a a))
+
+      theorem sqrt-approx-rat
+         ∀ a ∊ Rat
+            (abs a) = (sqrt-approx-exact (* a a))
+
+      theorem sqrt-approx-rat-complex
+         ∀ a ∊ Rat
+            (* 0+1i (abs a)) = (sqrt-approx-exact (* -1 (* a a)))
 
       theorem sqrt-square-2
          ∀ a ∊ Nat
