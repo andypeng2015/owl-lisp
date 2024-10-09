@@ -111,6 +111,7 @@ web-manual.md: Makefile bin/feather doc/*.md owl/*.scm owl/*/*.scm scheme/*.scm
 		owl/random.scm \
 		owl/io.scm \
 		owl/render.scm \
+		owl/format.scm \
 		owl/sort.scm \
 		owl/syscall.scm \
 		owl/sys.scm \
