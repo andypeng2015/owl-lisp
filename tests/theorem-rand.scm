@@ -253,6 +253,31 @@
             (print "Did not find exact solution in fixed steps. Maybe increase.")
             #f))))
 
+(define (log2r x)
+   (cond
+      ((integer? x)
+       (log2 x))
+      ((eq? (type x) type-rational)
+       (- (log2r (numerator x)) (log2r (denominator x))))
+      (else
+       (error 'log2r " can't handle it!"))))
+
+(define (log2-magnitude x)
+   (if (eq? (type x) type-complex)
+      (lets ((re im x)
+             (lms (log2r (+ (* re re) (* im im))))) ; log2 of magnitude squared
+         (>> lms 1)) ; floor lms/2 for log2 of magnitude
+      (log2r (abs x))))
+
+(define (sqrt-approx-relerr x iters)
+   (lets ((r i (sqrt-approx x iters)))
+      (if (= x (* r r))
+         -999999 ; fudge
+         (lets
+            ((lea (log2-magnitude (- x (* r r))))   ; log2 of abs error
+             (ler (- lea (log2-magnitude x)))) ; log2 of relative error
+         ler))))
+
 (define tests-1
 
    (theory
@@ -405,6 +430,14 @@
          ∀ a ∊ Rat
             (* 0+1i (abs a)) = (sqrt-approx-exact (* -1 (* a a)))
 
+      theorem sqrt-approx-nonsq-rat
+         ∀ a ∊ Rat ; Num
+            #true = (< (sqrt-approx-relerr a 5) -64)
+#|
+      theorem sqrt-approx-nonsq-complex
+         ∀ a ∊ Comp
+            #true = (< (sqrt-approx-relerr a 1) -1)
+|#
       theorem sqrt-square-2
          ∀ a ∊ Nat
             #true = (> (expt (+ (isqrt a) 1) 2) a)
