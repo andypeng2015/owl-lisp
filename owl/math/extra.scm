@@ -456,9 +456,9 @@ Extra Math Functions
 
       (define (sqrt-complex-approx c iters)
          (lets ((re im c)
-                (norm nits (sqrt-integer-approx (+ (* re re) (* im im)) iters))
+                (norm nits (sqrt-rational-approx (+ (* re re) (* im im)) iters))
                 (u uits (sqrt-rational-approx (/ (+ norm re) 2) iters))
-                (v vits (sqrt-rational-approx (/ (- norm re) 2) iters))
+                (v vits (sqrt-rational-approx (/ (max 0 (- norm re)) 2) iters))
                 (vs (if (negative? im) (- 0 v) v))
                 (s0 (complex u vs))
                 (sr (if (< v 0) (* -1 s0) s0)))
