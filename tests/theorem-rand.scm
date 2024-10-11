@@ -176,6 +176,20 @@
          ((eq? n 2) Rat)
          (else Comp)) rs)))
 
+; pathagorean pair as complex
+(define (Ppair rs)
+   (lets
+      ((rs a (Int rs))
+       (rs b (Nat rs))
+       (r (/ a (+ b 1))) ;; <- to avoid 0
+       (n (numerator r)) ;; n & m are now relatively prime
+       (m (denominator r)))
+      (if (or (= n 0) (= (band (abs n) 1) (band (abs m) 1)))
+         (Ppair rs) ; try again: we need nonzero and one even and one odd
+         (lets ((re (- (* m m) (* n n)))
+                (im (* 2 (* m n))))
+            (values rs (complex re im))))))
+
 (define (List-of thing)
    (λ (rs)
       (lets ((rs n (rand rs elem-ip)))
@@ -429,6 +443,11 @@
       theorem sqrt-approx-rat-complex
          ∀ a ∊ Rat
             (* 0+1i (abs a)) = (sqrt-approx-exact (* -1 (* a a)))
+
+      theorem sqrt-approx-rat-complex-ppair
+         ∀ a ∊ Ppair
+            S ← (λ (x) (* x x))
+            a = (S (sqrt-approx-exact a))
 
       theorem sqrt-approx-nonsq-rat
          ∀ a ∊ Rat ; Num
