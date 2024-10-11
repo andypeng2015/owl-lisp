@@ -433,11 +433,11 @@
       theorem sqrt-approx-nonsq-rat
          ∀ a ∊ Rat ; Num
             #true = (< (sqrt-approx-relerr a 5) -64)
-#|
+
       theorem sqrt-approx-nonsq-complex
          ∀ a ∊ Comp
             #true = (< (sqrt-approx-relerr a 1) -1)
-|#
+
       theorem sqrt-square-2
          ∀ a ∊ Nat
             #true = (> (expt (+ (isqrt a) 1) 2) a)
