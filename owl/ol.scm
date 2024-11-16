@@ -92,11 +92,18 @@ accidental dependencies.
    (owl ff)
    (prefix (owl sys) sys-))
 
+,load "ext/libraries.scm"
+(define ext-features
+   (map
+      (B string->symbol list->string)
+      (filter (B not null?) (split (C = #\newline) (file->list "ext/feature.list")))))
+
 ;; implementation features, used by cond-expand
 (define *features*
-   (cons
-      (string->symbol (string-append "owl-lisp-" *owl-version*))
-      '(owl-lisp r7rs exact-closed ratios exact-complex full-unicode immutable)))
+   (append
+      (list (string->symbol (string-append "owl-lisp-" *owl-version*)))
+      '(owl-lisp r7rs exact-closed ratios exact-complex full-unicode immutable)
+      ext-features))
 
 (define (path->string path)
    (let ((data (file->byte-stream path)))

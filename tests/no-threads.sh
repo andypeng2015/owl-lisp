@@ -20,7 +20,7 @@ RFASL=$?
 echo "fasl: $RFASL"
 
 $@ --mode plain -o $C $LISP
-$CC -o $OBJ $C 2>/dev/null
+$CC -o $OBJ $CFLAGS $C $LDFLAGS 2>/dev/null
 $OBJ
 RBIN=$?
 echo "binary: $RBIN"

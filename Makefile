@@ -23,7 +23,7 @@ documentation: owl doc/ol.1.gz doc/ovm.1.gz
 ## virtual machine
 
 bin/vm: c/vm.c
-	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $?
+	$(CC) $(CFLAGS) -o $@ $? $(LDFLAGS)
 
 c/_vm.c: c/ovm.c c/ovm.h ext/*/*.c
 	# remove comments and most white-space
@@ -49,7 +49,7 @@ c/ol.c: fasl/ol.fasl
 
 bin/ol: c/ol.c
 	# compile the real owl repl binary
-	$(CC) $(CFLAGS) $(LDFLAGS) -o bin/olp $?
+	$(CC) $(CFLAGS) -o bin/olp $? $(LDFLAGS)
 	CC="$(CC)" LDFLAGS="$(LDFLAGS)" CFLAGS="$(CFLAGS)" sh tests/run all bin/olp
 	test '!' -f $@ || mv $@ bin/ol-old
 	mv bin/olp $@

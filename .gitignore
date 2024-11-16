@@ -15,3 +15,7 @@ web-manual.md
 *.~undo-tree~
 .vscode
 .DS_Store
+ext/dispatch.c
+ext/feature.list
+ext/functions.c
+ext/libraries.scm

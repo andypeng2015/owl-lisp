@@ -20,6 +20,6 @@ diff $C1 $C2 || exit 1
 diff $C1 $C3 || exit 2
 
 # check that they work
-$CC -o $OBJ $C1 2>/dev/null && ./$OBJ || echo $? | grep 42
+$CC $CFLAGS -o $OBJ $C1 $LDFLAGS 2>/dev/null && ./$OBJ || echo $? | grep 42
 
 rm $LISP $C1 $C2 $C3 $OBJ
