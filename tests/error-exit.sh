@@ -11,7 +11,7 @@ $@ --run "$LISP" 2>/dev/null
 echo "lisp exit $?"
 
 $@ -o "$C" "$LISP"
-$CC -o "$OBJ" "$C"
+$CC $CFLAGS -o "$OBJ" "$C" $LDFLAGS
 $OBJ 2>/dev/null
 
 echo "native exit $?"
