@@ -163,8 +163,9 @@ operation where desired.
             ; 5, user thrown error
             (λ (id a b c todo done state tc)
                ; (system-println "mcp: syscall 5 -- user poof")
-               (drop-delivering todo done state id
-                  (tuple id (tuple 'error a b c)) tc))
+               (let ((state (put state return-value-tag 125)))
+                  (drop-delivering todo done state id
+                     (tuple id (tuple 'error a b c)) tc)))
 
             ;; return mails to my own inbox (in reverse order, newest on top)
             ; 6, (return-mails rl)
