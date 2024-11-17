@@ -23,7 +23,7 @@ do
    echo $EXT >> feature.list
    for scm in $EXT/*.scm; do
        tr -d '\n' < $scm \
-           | grep -Eo '\(define-library\s+\([^\)]+)' \
+           | grep -Eo '\(define-library +\([^\)]+)' \
            | sed 's/define-library\(.*\)/import\1)/' >> libraries.scm
    done
 done
