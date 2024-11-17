@@ -2,11 +2,14 @@
 
 cd ext
 
-test -f functions.c && rm functions.c
-test -f dispatch.c && rm dispatch.c
+clean() {
+    printf "" > $1
+}
 
-touch functions.c
-touch dispatch.c
+clean functions.c
+clean dispatch.c
+clean feature.list
+clean libraries.scm
 
 echo "Creating VM code"
 
@@ -17,6 +20,12 @@ do
    echo " - enabled $EXT"
    cat $EXT/main.c >> functions.c
    cat $EXT/dispatch.c >> dispatch.c
+   echo $EXT >> feature.list
+   for scm in $EXT/*.scm; do
+       tr -d '\n' < $scm \
+           | grep -Eo '\(define-library\s+\([^\)]+)' \
+           | sed 's/define-library\(.*\)/import\1)/' >> libraries.scm
+   done
 done
 
 cd ..
