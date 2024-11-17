@@ -19,6 +19,9 @@ usage:
    (s3/close ptr))
 ```
 |#
+
+;; Originally added by Krzysztof Michałczyk <kpm@krzysckh.org>
+
 (define-library (ext sqlite io)
   (import
    (owl toplevel))
