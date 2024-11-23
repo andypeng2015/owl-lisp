@@ -11,13 +11,7 @@
 #include <sys/stat.h>
 #include <dirent.h>
 #include <string.h>
-#include <netinet/in.h>
-#include <sys/select.h>
-#include <sys/socket.h>
-#include <sys/wait.h>
-#include <termios.h>
 #include <stdio.h>
-#include <netdb.h>
 
 /* for extensions - _vm.c includes it when compiling */
 #ifndef __OVM_H__
@@ -98,7 +92,6 @@ static word state;       /* IFALSE | previous program state across runs */
 static const byte *hp;
 static word *fp;
 static byte *file_heap;
-static struct termios tsettings;
 static uint64_t nalloc;
 static size_t maxheap;
 
@@ -352,6 +345,13 @@ word mkrat(int64_t p, int64_t q) {
 #endif
 
 // EXTENSION FUNCTIONS HERE
+#ifndef _ADDSOCK
+#error _ADDSOCK not defined. unix/win32 not enabled?
+#endif
+
+#ifndef closesocket
+#define closesocket close
+#endif
 
 /*** Primops called from VM and generated C-code ***/
 
@@ -370,13 +370,15 @@ static hval prim_connect(word *host, word port, word type) {
       return IFALSE;
    addr.sin_family = AF_INET;
    addr.sin_port = htons(port);
-   addr.sin_addr.s_addr = (in_addr_t) host[1];
    ipfull = ip[0] << 24 | ip[1] << 16 | ip[2] << 8 | ip[3];
    addr.sin_addr.s_addr = htonl(ipfull);
    if (connect(sock, (struct sockaddr *) &addr, sizeof(struct sockaddr_in)) < 0) {
-      close(sock);
+      closesocket(sock);
       return IFALSE;
    }
+
+   _ADDSOCK(sock);
+
    return make_immediate(sock, TPORT);
 }
 
@@ -452,10 +454,6 @@ static word prim_set(word wptr, hval pos, word val) {
    return (word) new;
 }
 
-static void setdown() {
-   tcsetattr(0, TCSANOW, &tsettings); /* return stdio settings */
-}
-
 word ext_unary(word a) {
    return onum(cnum(a), 0);
 }
@@ -480,47 +478,6 @@ static word do_poll(word, word, word);
 /* system- and io primops */
 static word prim_sys(word op, word a, word b, word c) {
    switch (immval(op)) {
-      case 0: { /* clock_gettime clock_id → nanoseconds */
-         struct timespec ts;
-         if (clock_gettime(cnum(a), &ts) != -1)
-            return onum(ts.tv_sec * INT64_C(1000000000) + ts.tv_nsec, 1);
-         return IFALSE; }
-      case 1: /* open path flags mode → port | #f */
-         if (stringp(a)) {
-            int fd = open((const char *)a + W, cnum(b), immval(c));
-            if (fd != -1)
-               return make_immediate(fd, TPORT);
-         }
-         return IFALSE;
-      case 2:
-         return BOOL(close(immval(a)) == 0);
-      case 3: { /* 3 = sopen port 0=tcp|1=udp -> False | fd  */
-         int port = immval(a);
-         int type = immval(b);
-         int s;
-         int opt = 1; /* TRUE */
-         char udp = (type == 1);
-         struct sockaddr_in myaddr;
-         myaddr.sin_family = AF_INET;
-         myaddr.sin_port = htons(port);
-         myaddr.sin_addr.s_addr = INADDR_ANY;
-         s = socket(AF_INET, (udp ? SOCK_DGRAM : SOCK_STREAM), (udp ? IPPROTO_UDP : 0));
-         if (s < 0)
-            return IFALSE;
-         if (type != 1) {
-            if (setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (char *)&opt, sizeof(opt)) \
-                || bind(s, (struct sockaddr *) &myaddr, sizeof(myaddr)) != 0 \
-                || listen(s, SOMAXCONN) != 0) {
-               close(s);
-               return IFALSE;
-            }
-         } else {
-            if (bind(s, (struct sockaddr *) &myaddr, sizeof(myaddr)) != 0) {
-               close(s);
-               return IFALSE;
-            }
-         }
-         return make_immediate(s, TPORT); }
       case 4: { /* 4 = accept port -> rval=False|(ip . fd) */
          int sock = immval(a);
          struct sockaddr_in addr;
@@ -531,19 +488,8 @@ static word prim_sys(word op, word a, word b, word c) {
          if (fd < 0) return IFALSE;
          ipa = mkraw(TBVEC, 4);
          memcpy((word *)ipa + 1, &addr.sin_addr, 4);
-         return cons(ipa, make_immediate(fd, TPORT)); }
-      case 5: /* read fd len -> bvec | EOF | #f */
-         if (is_type(a, TPORT)) {
-            size_t len = memend - fp;
-            const size_t max = len > MAXOBJ ? MAXPAYL : (len - 1) * W;
-            len = cnum(b);
-            len = read(immval(a), fp + 1, len < max ? len : max);
-            if (len == 0)
-               return IEOF;
-            if (len != (size_t)-1)
-               return mkraw(TBVEC, len);
-         }
-         return IFALSE;
+         return cons(ipa, make_immediate(fd, TPORT));
+      }
       case 6:
          setdown();
          exit(immval(a)); /* stop the press */
@@ -571,13 +517,6 @@ static word prim_sys(word op, word a, word b, word c) {
             CLOCK_PROCESS_CPUTIME_ID, CLOCK_REALTIME, CLOCK_THREAD_CPUTIME_ID
          };
          return onum(sysconst[immval(a) % (sizeof sysconst / W)], 0); }
-      case 9: /* return process variables */
-         return onum(
-            a == F(0) ? errno :
-            a == F(1) ? (uintptr_t)environ :
-            a == F(8) ? nalloc + fp - memstart : /* total allocated objects so far */
-            a == F(9) ? maxheap : /* maximum heap size in a major gc */
-            max_heap_mb, 0);
       case 10: { /* receive-udp-packet sock → (ip-bvec . payload-bvec)| #false */
          struct sockaddr_in si_other;
          socklen_t slen = sizeof(si_other);
@@ -629,50 +568,12 @@ static word prim_sys(word op, word a, word b, word c) {
          execv(path, args); /* may return -1 and set errno */
          free(args);
          return IFALSE; }
-      case 18: { /* fork → #f: failed, 0: we're in child process, integer: we're in parent process */
-         pid_t pid = fork();
-         return pid != -1 ? onum(pid, 1) : IFALSE; }
-      case 19: { /* wait <pid> <respair> _ */
-         pid_t pid = a != IFALSE ? cnum(a) : -1;
-         int status;
-         word *r = (word *)b;
-         pid = waitpid(pid, &status, WNOHANG|WUNTRACED); /* |WCONTINUED */
-         if (pid == -1)
-            return IFALSE; /* error */
-         if (pid == 0)
-            return ITRUE; /* no changes, would block */
-         if (WIFEXITED(status)) {
-            r[1] = F(1);
-            r[2] = F(WEXITSTATUS(status));
-         } else if (WIFSIGNALED(status)) {
-            r[1] = F(2);
-            r[2] = F(WTERMSIG(status));
-         } else if (WIFSTOPPED(status)) {
-            r[1] = F(3);
-            r[2] = F(WSTOPSIG(status));
-         /*} else if (WIFCONTINUED(status)) {
-            r[1] = F(4);
-            r[2] = F(1); */
-         } else {
-            r = (word *)IFALSE;
-         }
-         return (word)r; }
       case 20: /* chdir path → bool */
          return BOOL(stringp(a) && chdir((char *)a + W) == 0);
-      case 21: /* kill pid signal → bool */
-         return BOOL(kill(cnum(a), immval(b)) == 0);
       case 22: /* unlink path → bool */
          return BOOL(stringp(a) && unlink((char *)a + W) == 0);
       case 23: /* rmdir path → bool */
          return BOOL(stringp(a) && rmdir((char *)a + W) == 0);
-      case 24: /* mknod path (type . mode) dev → bool */
-         if (stringp(a) && pairp(b)) {
-            const char *path = (const char *)a + W;
-            const mode_t type = cnum(G(b, 1)), mode = immval(G(b, 2));
-            if ((type == S_IFDIR ? mkdir(path, mode) : mknod(path, type | mode, cnum(c))) == 0)
-               return ITRUE;
-         }
-         return IFALSE;
       case 25: /* lseek port offset whence → offset | #f */
          if (is_type(a, TPORT)) {
             off_t o = lseek(immval(a), cnum(b), cnum(c));
@@ -680,18 +581,6 @@ static word prim_sys(word op, word a, word b, word c) {
                return onum(o, 1);
          }
          return IFALSE;
-      case 26:
-         if (a != IFALSE) {
-            static struct termios old;
-            tcgetattr(0, &old);
-            old.c_iflag &= ~(IGNBRK | BRKINT | PARMRK | ISTRIP | INLCR | IGNCR | ICRNL | IXON);
-            old.c_oflag &= ~OPOST;
-            old.c_lflag &= ~(ECHO | ECHONL | ICANON | ISIG | IEXTEN);
-            old.c_cflag &= ~(CSIZE | PARENB);
-            old.c_cflag |= CS8;
-            return BOOL(tcsetattr(0, TCSANOW, &old) == 0);
-         }
-         return BOOL(tcsetattr(0, TCSANOW, &tsettings) == 0);
       case 27: { /* sendmsg sock (port . ipv4) bvec */
          int sock = immval(a);
          int port;
@@ -704,13 +593,6 @@ static word prim_sys(word op, word a, word b, word c) {
          peer.sin_port = htons(port);
          peer.sin_addr.s_addr = htonl(ip[0] << 24 | ip[1] << 16 | ip[2] << 8 | ip[3]);
          return BOOL(sendto(sock, data, len, 0, (struct sockaddr *)&peer, sizeof(peer)) != -1); }
-      case 28: /* setenv <owl-raw-bvec-or-ascii-leaf-string> <owl-raw-bvec-or-ascii-leaf-string-or-#f> */
-         if (stringp(a) && (b == IFALSE || stringp(b))) {
-            const char *name = (const char *)a + W;
-            if ((b != IFALSE ? setenv(name, (const char *)b + W, 1) : unsetenv(name)) == 0)
-               return ITRUE;
-         }
-         return IFALSE;
       case 29:
          return prim_connect((word *) a, b, c);
       case 30: /* dup2 old-port new-fd → new-port | #f */
@@ -718,27 +600,6 @@ static word prim_sys(word op, word a, word b, word c) {
             int fd = dup2(immval(a), immval(b));
             if (fd != -1)
                return make_immediate(fd, TPORT);
-         }
-         return IFALSE;
-      case 31: { /* pipe → '(read-port . write-port) | #f */
-         int fd[2];
-         if (pipe(fd) != 0)
-            return IFALSE;
-         return cons(make_immediate(fd[0], TPORT), make_immediate(fd[1], TPORT)); }
-      case 32: /* rename src dst → bool */
-         return BOOL(stringp(a) && stringp(b) && rename((char *)a + W, (char *)b + W) == 0);
-      case 33: /* link src dst → bool */
-         return BOOL(stringp(a) && stringp(b) && link((char *)a + W, (char *)b + W) == 0);
-      case 34: /* symlink src dst → bool */
-         return BOOL(stringp(a) && stringp(b) && symlink((char *)a + W, (char *)b + W) == 0);
-      case 35: /* readlink path → raw-sting | #false */
-         if (stringp(a)) {
-            size_t len = memend - fp;
-            size_t max = len > MAXOBJ ? MAXPAYL + 1 : (len - 1) * W;
-            /* the last byte is temporarily used to check, if the string fits */
-            len = readlink((const char *)a + W, (char *)fp + W, max);
-            if (len != (size_t)-1 && len != max)
-               return mkraw(TSTRING, len);
          }
          return IFALSE;
       case 36: /* getcwd → raw-sting | #false */
@@ -752,46 +613,6 @@ static word prim_sys(word op, word a, word b, word c) {
          return IFALSE;
       case 37: /* umask mask → mask */
          return F(umask(immval(a)));
-      case 38: /* stat fd|path follow → list */
-         if (immediatep(a) || stringp(a)) {
-            struct stat st;
-            int flg = b != IFALSE ? 0 : AT_SYMLINK_NOFOLLOW;
-            if ((allocp(a) ? fstatat(AT_FDCWD, (char *)a + W, &st, flg) : fstat(immval(a), &st)) == 0) {
-               word lst = INULL;
-               lst = cons(onum(st.st_blocks, 1), lst);
-               lst = cons(onum(st.st_blksize, 1), lst);
-               lst = cons(onum(st.st_ctim.tv_sec * INT64_C(1000000000) + st.st_atim.tv_nsec, 1), lst);
-               lst = cons(onum(st.st_mtim.tv_sec * INT64_C(1000000000) + st.st_atim.tv_nsec, 1), lst);
-               lst = cons(onum(st.st_atim.tv_sec * INT64_C(1000000000) + st.st_atim.tv_nsec, 1), lst);
-               lst = cons(onum(st.st_size, 1), lst);
-               lst = cons(onum(st.st_rdev, 0), lst);
-               lst = cons(onum(st.st_gid, 0), lst);
-               lst = cons(onum(st.st_uid, 0), lst);
-               lst = cons(onum(st.st_nlink, 0), lst);
-               lst = cons(onum(st.st_mode, 0), lst);
-               lst = cons(onum(st.st_ino, 0), lst);
-               lst = cons(onum(st.st_dev, 1), lst);
-               return lst;
-            }
-         }
-         return INULL;
-      case 39: /* chmod fd|path mode follow → bool */
-         if ((immediatep(a) || stringp(a)) && fixnump(b)) {
-            mode_t mod = immval(b);
-            int flg = c != IFALSE ? 0 : AT_SYMLINK_NOFOLLOW;
-            if ((allocp(a) ? fchmodat(AT_FDCWD, (char *)a + W, mod, flg) : fchmod(immval(a), mod)) == 0)
-               return ITRUE;
-         }
-         return IFALSE;
-      case 40: /* chown fd|path (uid . gid) follow → bool */
-         if ((immediatep(a) || stringp(a)) && pairp(b)) {
-            uid_t uid = cnum(G(b, 1));
-            gid_t gid = cnum(G(b, 2));
-            int flg = c != IFALSE ? 0 : AT_SYMLINK_NOFOLLOW;
-            if ((allocp(a) ? fchownat(AT_FDCWD, (char *)a + W, uid, gid, flg) : fchown(immval(a), uid, gid)) == 0)
-               return ITRUE;
-         }
-         return IFALSE;
       case 41: { /* peek mem nbytes → num */
          const word p = cnum(a);
          return onum(
@@ -801,19 +622,6 @@ static word prim_sys(word op, word a, word b, word c) {
             b == F(8) ? *(uint64_t *)p :
             V(p), 0);
          }
-      case 42: /* write fd data len | #f → nbytes | #f */
-         if (is_type(a, TPORT) && allocp(b)) {
-            size_t len, size = payl_len(header(b));
-            len = c != IFALSE ? cnum(c) : size;
-            if (len <= size) {
-               len = write(immval(a), (const word *)b + 1, len);
-               if (len != (size_t)-1)
-                  return onum(len, 0);
-            }
-         }
-         return IFALSE;
-      case 43:
-         return do_poll(a, b, c);
       case 44:  {
          char *host = (char *) (word *) a + W;
          struct addrinfo *res;
@@ -842,18 +650,6 @@ static word prim_sys(word op, word a, word b, word c) {
          return IFALSE; }
       case 45: { /* getpid _ _ _*/
          return(onum(getpid(), 0)); }
-      case 46: { /* catch-signals (4 8 ...) _ _*/
-         struct sigaction sa;
-         word *lst = (word *)a;
-         sa.sa_handler = catch_signal;
-         sigemptyset(&sa.sa_mask);
-         sa.sa_flags = SA_RESTART;
-         while((word)lst != INULL) {
-            sigaction(immval(lst[1]), &sa, NULL);
-            //printf("[vm: will catch %d]\n",  immval(lst[1]));
-            lst = (word *)lst[2];
-         }
-         return ITRUE; }
       case 47:
          return isatty(immval(a)) ? ITRUE : IFALSE;
 // EXTENSION DISPATCH HERE
@@ -880,54 +676,6 @@ static word prim_lraw(word wptr, word type) {
    for (ob = lst; (word)ob != INULL; ob = (word *)ob[2])
       *pos++ = immval(ob[1]);
    return raw;
-}
-
-/* TODO: implement this in owl */
-static word do_poll(word a, word b, word c) {
-   fd_set rs, ws, es;
-   word *cur;
-   hval r1, r2;
-   int nfds = 1;
-   struct timeval tv;
-   int res;
-   FD_ZERO(&rs); FD_ZERO(&ws); FD_ZERO(&es);
-   for (cur = (word *)a; (word)cur != INULL; cur = (word *)cur[2]) {
-      int fd = immval(G(cur[1], 1));
-      FD_SET(fd, &rs);
-      FD_SET(fd, &es);
-      if (fd >= nfds)
-         nfds = fd + 1;
-   }
-   for (cur = (word *)b; (word)cur != INULL; cur = (word *)cur[2]) {
-      int fd = immval(G(cur[1], 1));
-      FD_SET(fd, &ws);
-      FD_SET(fd, &es);
-      if (fd >= nfds)
-         nfds = fd + 1;
-   }
-   if (c == IFALSE) {
-      res = select(nfds, &rs, &ws, &es, NULL);
-   } else {
-      hval ms = immval(c);
-      tv.tv_sec = ms/1000;
-      tv.tv_usec = (ms%1000)*1000;
-      res = select(nfds, &rs, &ws, &es, &tv);
-   }
-   if (res < 1) {
-      r1 = IFALSE; r2 = BOOL(res < 0); /* 0 = timeout, otherwise error or signal */
-   } else {
-      int fd; /* something active, wake the first thing */
-      for (fd = 0; ; ++fd) {
-         if (FD_ISSET(fd, &rs)) {
-            r1 = make_immediate(fd, TPORT); r2 = F(1); break;
-         } else if (FD_ISSET(fd, &ws)) {
-            r1 = make_immediate(fd, TPORT); r2 = F(2); break;
-         } else if (FD_ISSET(fd, &es)) {
-            r1 = make_immediate(fd, TPORT); r2 = F(3); break;
-         }
-      }
-   }
-   return cons(r1, r2);
 }
 
 static word vm(word *ob, word arg) {
@@ -1478,7 +1226,8 @@ static word *load_heap(uint nobjs) {
 }
 
 static void setup(int nwords, int nobjs) {
-   tcgetattr(0, &tsettings);
+   _setup();
+
    state = IFALSE;
    signals = 0;
    max_heap_mb = W == 4 ? 4096 : 65535;
@@ -1492,6 +1241,7 @@ static void setup(int nwords, int nobjs) {
 int main(int nargs, char **argv) {
    word *prog;
    int rval, nobjs=0, nwords=0;
+
    find_heap(&nargs, &argv, &nobjs, &nwords);
    setup(nwords, nobjs);
    prog = load_heap(nobjs);

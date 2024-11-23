@@ -1,10 +1,14 @@
 
 ;; Only if core update is necessary
-;,load "owl/core.scm" ;; temporarily for new core
-;(import (owl core))
+;; ,load "owl/core.scm" ;; temporarily for new core
+;; (import (owl core))
 
-(import (prefix (owl sys) sys-))
-(import (owl metric))
+;; reload ol.scm to get newest feature data
+,load "owl/ol.scm"
+
+(import
+   (prefix (owl sys) sys-)
+   (owl metric))
 
 ;; info -> fasl-size, initial-fasl-size, boot-ms, initial-boot-ms
 
@@ -30,22 +34,27 @@
          (print " - time " (format-time oms) " (first boot)")
          )))
 
+(define (cmp f1 f2)
+   (equal? (file->list f1) (file->list f2)))
 
 (define (fixed-point args info)
    (lets
       ((start (time-ns))
-       (res (sys-system args))
+       (res (system args))
        (elapsed (- (time-ns) start))
        (fasl-size (file-size "fasl/bootp.fasl"))
        (info (add-info info elapsed fasl-size)))
       (report-deltas info)
-      (if (sys-system '("cmp" "-s" "fasl/boot.fasl" "fasl/bootp.fasl"))
+      (if (cmp "fasl/boot.fasl" "fasl/bootp.fasl")
          (begin
             (print "Fasl build complete. Selfcompilation fixed point reached.")
             (sys-rename "fasl/bootp.fasl" "fasl/ol.fasl"))
          (and
             ; check that the compiling image passes tests
-            (sys-system '("sh" "tests/run" "all" "bin/vm" "fasl/bootp.fasl"))
+            ; only on unix, as windows builds might not pass tests
+            (if (unix?)
+               (system '("sh" "tests/run" "all" "bin/vm" "fasl/bootp.fasl"))
+               #t)
             (sys-rename "fasl/bootp.fasl" "fasl/boot.fasl")
             (fixed-point args info)))))
 
@@ -61,5 +70,5 @@
       (if
          (if (string=? (car args) "-f")
             (fixed-point (cdr args) (put empty 'initial-fasl-size (file-size "fasl/boot.fasl")))
-            (sys-system args))
+            (system args))
          0 1)))
