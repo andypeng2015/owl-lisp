@@ -87,23 +87,30 @@ accidental dependencies.
    (owl eval)
    (owl eval data)
    (owl repl)
-   (owl toplevel)
    (owl variable)
    (owl ff)
-   (prefix (owl sys) sys-))
+   (owl io)
+   (owl list)
+   (owl list-extra)
+   (scheme base)
+   (prefix (owl sys) sys-)
+   )
 
-,load "ext/libraries.scm"
 (define ext-features
    (map
       (B string->symbol list->string)
       (filter (B not null?) (split (C = #\newline) (file->list "ext/feature.list")))))
 
 ;; implementation features, used by cond-expand
+;; declare features before importing (owl os) (in owl toplevel) as unix? and windows? need them to be right
 (define *features*
    (append
       (list (string->symbol (string-append "owl-lisp-" *owl-version*)))
       '(owl-lisp r7rs exact-closed ratios exact-complex full-unicode immutable)
       ext-features))
+
+(import (owl toplevel))
+,load "ext/libraries.scm"
 
 (define (path->string path)
    (let ((data (file->byte-stream path)))

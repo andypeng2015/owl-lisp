@@ -37,6 +37,7 @@ Values exported in this library are available when starting owl interactively. T
       (exports (owl syntax-rules))
       (exports (owl json))
       (exports (owl format))
+      (exports (owl os))
 
       halt
       lets/cc
@@ -88,6 +89,7 @@ Values exported in this library are available when starting owl interactively. T
 
       ;; just pull into the fasl
       (owl date)
+      (owl os)
       (scheme case-lambda)
       (scheme complex)
       (scheme process-context)

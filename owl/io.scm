@@ -93,7 +93,7 @@ iomux is running. This may happen when working with code that has not called
       start-muxer       ;; new io muxer
       sleep             ;; sleep ms -> sleep at least for ms
 
-      popen             ;; lst → (read . write)
+      popen             ;; lst → (read . write)
    )
 
    (import
@@ -862,4 +862,5 @@ iomux is running. This may happen when working with code that has not called
                       (close-port stdout-write)
                       (values stdout-read stdin-write))
                      (else #f))))))
+
       ))

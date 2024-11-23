@@ -84,8 +84,7 @@ standard, or otherwise portable enough to be available in most systems these day
       resolve-host
       catch-signals  ;; (signal ...)
 
-      execvp
-      system)
+      execvp)
 
    (import
       (owl core)
@@ -96,6 +95,7 @@ standard, or otherwise portable enough to be available in most systems these day
       (owl syscall)
       (owl port)
       (owl list)
+      (owl list-extra)
       (owl bytevector)
       (only (owl unicode) utf8-decode)
       )
@@ -647,19 +647,6 @@ standard, or otherwise portable enough to be available in most systems these day
             (if cmd
                (exec cmd args)
                #false)))
-
-      (define (system args)
-         (let ((pid (fork)))
-            (cond
-               ((eq? pid #false) ;; fork failed
-                  #f)
-               ((eq? pid #true) ;; we're in child process
-                  (or (execvp args) (halt 1)))
-               (else
-                  ;; otherwise we're in parent process.
-                  ;; wait and check if the child process terminates
-                  ;; normally with a zero status
-                  (equal? (wait pid) '(1 . 0))))))
 
       ;; prefer ipv4
       (define (resolve-host hostname)
