@@ -331,7 +331,9 @@ traditional readline library does.
       (define (port->readline-line-stream port prompt x)
          (readline-result-stream
             #null
-            (λ () (display prompt))
+            (if prompt
+               (λ () (display prompt))
+               (λ () 42))
             cons
             (λ (loop ll) #null) readline-default-options))))
 
