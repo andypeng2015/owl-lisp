@@ -7,6 +7,7 @@
       repl-string
       repl-ui
       repl
+      repl-message?
       print-repl-error
       bind-toplevel
       *owl-kernel*)
