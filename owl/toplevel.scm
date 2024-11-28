@@ -11,12 +11,12 @@ Values exported in this library are available when starting owl interactively. T
       (exports (owl boolean))
       (exports (owl bytevector))
       (exports (owl core))
-      (exports (owl date)
+      (exports (owl date))
       (exports (owl digest))
       (exports (owl equal))
       (exports (owl fasl))
       (exports (owl ff))
-      (exports (owl format)
+      (exports (owl format))
       (exports (owl function))
       (exports (owl io))
       (exports (owl json))
@@ -25,6 +25,7 @@ Values exported in this library are available when starting owl interactively. T
       (exports (owl list-extra))
       (exports (owl math extra))
       (exports (owl math))
+      (exports (owl os))
       (exports (owl port))
       (exports (owl random))
       (exports (owl regex))
@@ -37,7 +38,7 @@ Values exported in this library are available when starting owl interactively. T
       (exports (owl syscall))
       (exports (owl time))
       (exports (owl tuple))
-      (exports (owl vector))      )
+      (exports (owl vector))
 
       halt
       lets/cc
@@ -89,6 +90,7 @@ Values exported in this library are available when starting owl interactively. T
 
       ;; just pull into the fasl
       (owl date)
+      (owl os)
       (scheme case-lambda)
       (scheme complex)
       (scheme process-context)

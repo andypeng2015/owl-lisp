@@ -6,10 +6,14 @@ BINDIR  := /bin
 MANDIR  := /share/man
 INSTALL := install
 CFLAGS  := -O2
+OS      := unix
 
 CC      := gcc
 MAKE	:= make
 
+BINVM   := bin/vm
+BINVMRUN:= bin/vm
+CROSSCC := i686-w64-mingw32-gcc
 
 ## Pseudo targets
 
@@ -22,6 +26,7 @@ documentation: owl doc/ol.1.gz doc/ovm.1.gz
 
 ## virtual machine
 
+
 bin/vm: c/vm.c
 	$(CC) $(CFLAGS) -o $@ $? $(LDFLAGS)
 
@@ -29,6 +34,12 @@ c/_vm.c: c/ovm.c c/ovm.h ext/*/*.c
 	# remove comments and most white-space
 	#sed -f bin/compact.sed $? >$@
 	#cat c/ovm.h c/ovm.c > c/_vm.c
+	# clean old build system choice
+	rm -f ext/unix/enabled
+	rm -f ext/win32/enabled
+
+	# enable chosen os functions
+	touch ext/$(OS)/enabled
 	bin/make_c.sh
 
 c/vm.c: c/_vm.c
@@ -39,13 +50,13 @@ c/vm.c: c/_vm.c
 fasl/ol.fasl: fasl/init.fasl owl/*.scm owl/*/*.scm scheme/*.scm tests/*.scm tests/*.sh
 	# selfcompile boot.fasl until a fixed point is reached
 	$(MAKE) bin/vm
-	bin/vm fasl/init.fasl -r bin/fasl-build.scm -f bin/vm fasl/boot.fasl -r owl/ol.scm -o fasl/bootp.fasl
+	$(BINVMRUN) fasl/init.fasl -r bin/fasl-build.scm -f $(BINVM) fasl/boot.fasl -r owl/ol.scm -o fasl/bootp.fasl
 
 ## binary image
 
 c/ol.c: fasl/ol.fasl
 	# compile the repl using the fixed point image
-	bin/vm fasl/ol.fasl --run owl/ol.scm -s some -o $@
+	$(BINVMRUN) fasl/ol.fasl --run owl/ol.scm -s some -o $@
 
 bin/ol: c/ol.c
 	# compile the real owl repl binary
@@ -54,9 +65,13 @@ bin/ol: c/ol.c
 	test '!' -f $@ || mv $@ bin/ol-old
 	mv bin/olp $@
 
+bin/ol.exe: c/ol.c
+	# compile the real owl repl binary
+	$(CC) $(CFLAGS) -o bin/ol $? $(LDFLAGS)
+
 c/ol-small.c: fasl/ol.fasl
 	# small version for release
-	bin/vm fasl/ol.fasl --run owl/ol.scm -s none -o $@
+	$(BINVMRUN) fasl/ol.fasl --run owl/ol.scm -s none -o $@
 
 ### Documentation
 
@@ -115,11 +130,13 @@ web-manual.md: Makefile bin/feather doc/*.md owl/*.scm owl/*/*.scm scheme/*.scm
 		owl/sort.scm \
 		owl/syscall.scm \
 		owl/sys.scm \
+		owl/os.scm \
 		owl/terminal.scm \
 		owl/time.scm \
 		owl/unicode.scm \
 		doc/internals.md \
 		doc/vm.md \
+		doc/primops.md \
 		"## Compiler" \
 		owl/eval.scm owl/eval/alpha.scm owl/eval/assemble.scm owl/eval/ast.scm owl/eval/cgen.scm owl/eval/closure.scm owl/eval/rtl.scm owl/eval/cps.scm owl/eval/data.scm owl/eval/env.scm owl/eval/fixedpoint.scm owl/eval/register.scm \
 		doc/thanks.md \
@@ -210,4 +227,7 @@ clean:
 	-rm -f tmp/*
 	-rm -f bin/ol bin/ol-old bin/vm
 
-.PHONY: all documentation owl clean install uninstall random-test test fasltest
+cross:
+	$(MAKE) CC=$(CROSSCC) OS=win32 LDFLAGS="$(LDFLAGS) -lws2_32" BINVMRUN="`which wine` bin/vm.exe" BINVM=bin/vm.exe bin/ol.exe
+
+.PHONY: all documentation owl clean install uninstall random-test test fasltest OS
