@@ -91,6 +91,7 @@ Values exported in this library are available when starting owl interactively. T
       ;; just pull into the fasl
       (owl date)
       (owl os)
+      (owl ext)
       (scheme case-lambda)
       (scheme complex)
       (scheme process-context)
