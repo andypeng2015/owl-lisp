@@ -9,6 +9,7 @@ tmp
 bin/ol
 bin/ol-old
 bin/vm
+bin/vm-simple
 lib
 web-manual.md
 *.bin
@@ -19,3 +20,8 @@ ext/dispatch.c
 ext/feature.list
 ext/functions.c
 ext/libraries.scm
+ext/CFLAGS
+ext/LDFLAGS
+ext/*/enabled
+*.exe
+*.log

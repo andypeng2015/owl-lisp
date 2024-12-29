@@ -11,7 +11,7 @@
    (begin
 
       (define (test-call a b)
-         (sys-prim 48 a b #f))
+         (sys-prim 49 a b #f))
 
       (example
          (test-call 11 22) = (bxor 11 22)
