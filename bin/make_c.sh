@@ -25,13 +25,13 @@ clean LDFLAGS
 
 if [ "$1" = 'simple' ]; then
     echo "Creating simple, host VM code"
-    enabled=unix
+    possible=unix
 else
     echo "Creating VM code"
-    enabled=*
+    possible=*
 fi
 
-for EXT in $enabled
+for EXT in $possible
 do
    test -f $EXT/enabled || continue
    echo " - enabled $EXT"

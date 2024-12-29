@@ -36,6 +36,8 @@ bin/vm: c/vm.c
 
 bin/vm-simple:
 	# write a host vm later used to build extensions
+	# TODO: assuming unix is the host
+	touch ext/unix/enabled
 	bin/make_c.sh simple
 	echo 'static void *heap = 0;' | cat - c/_vm.c | $(CC) -o $@ $(CFLAGS) -x c - $(LDFLAGS)
 
