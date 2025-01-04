@@ -19,6 +19,10 @@ CROSSCC := i686-w64-mingw32-gcc
 CFLAGS  = -O2 `cat $(PWD)/ext/CFLAGS`
 LDFLAGS = `cat $(PWD)/ext/LDFLAGS`
 
+# for cross compiling, use these variables to set additional flags
+CROSS_CFLAGS =
+CROSS_LDFLAGS =
+
 ## Pseudo targets
 
 all: owl documentation
@@ -39,7 +43,7 @@ bin/vm-simple:
 	# TODO: assuming unix is the host
 	touch ext/unix/enabled
 	bin/make_c.sh simple
-	echo 'static void *heap = 0;' | cat - c/_vm.c | $(CC) -o $@ $(CFLAGS) -x c - $(LDFLAGS)
+	echo 'static void *heap = 0;' | cat - c/_vm.c | $(HOSTCC) -o $@ $(CFLAGS) -x c -
 
 c/_vm.c: bin/vm-simple c/ovm.c c/ovm.h ext/*/*.c
 	# remove comments and most white-space
@@ -238,6 +242,6 @@ clean:
 	-rm -f bin/ol bin/ol-old bin/vm bin/vm-simple
 
 cross:
-	$(MAKE) CC=$(CROSSCC) OS=win32 LDFLAGS="$(LDFLAGS) -lws2_32" BINVMRUN="`which wine` bin/vm.exe" BINVM=bin/vm.exe bin/ol.exe
+	$(MAKE) CC=$(CROSSCC) OS=win32 LDFLAGS='$(LDFLAGS) $(CROSS_LDFLAGS) -lws2_32' BINVMRUN="`which wine` bin/vm.exe" BINVM=bin/vm.exe CFLAGS='$(CFLAGS) $(CROSS_CFLAGS)' bin/ol.exe
 
-.PHONY: all documentation owl clean install uninstall random-test test fasltest OS
+.PHONY: all documentation owl clean install uninstall random-test test fasltest OS cross
