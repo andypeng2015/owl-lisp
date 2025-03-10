@@ -252,8 +252,16 @@ Strings
       (define (runes->string lst)
          (stringify lst #n 0 #t #n))
 
-      (define bytes->string
-         (B runes->string utf8-decode))
+      ;; (byte ...) → string | #False
+      ;; (byyte ...) default → string | default
+      (define (bytes->string lst . def)
+         (let ((runes (utf8-decode lst)))
+            (cond
+               (runes
+                  (runes->string  runes))
+               ((null? def)
+                  #false)
+               (else (car def)))))
 
       (define (string-concatenate lst)
          (bytes->string (foldr render-string #n lst)))
