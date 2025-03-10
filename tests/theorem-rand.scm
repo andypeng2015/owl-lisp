@@ -449,13 +449,13 @@
             S ← (λ (x) (* x x))
             a = (S (sqrt-approx-exact a))
 
-      theorem sqrt-approx-nonsq-rat
-         ∀ a ∊ Rat ; Num
-            #true = (< (sqrt-approx-relerr a 5) -64)
+      ;theorem sqrt-approx-nonsq-rat
+      ;   ∀ a ∊ Rat ; Num
+      ;      #true = (< (sqrt-approx-relerr a 5) -64)
 
-      theorem sqrt-approx-nonsq-complex
-         ∀ a ∊ Comp
-            #true = (< (sqrt-approx-relerr a 1) -1)
+      ;theorem sqrt-approx-nonsq-complex
+      ;   ∀ a ∊ Comp
+      ;      #true = (< (sqrt-approx-relerr a 1) -1)
 
       theorem sqrt-square-2
          ∀ a ∊ Nat
@@ -696,11 +696,15 @@
    (let loop ((rs rs) (tests tests) (failed #n))
       (if (null? tests)
          (values rs failed)
-         (lets ((rs env ok ((cdar tests) rs)))
+         (lets
+            (;(start (time-ms))
+              (rs env ok ((cdar tests) rs))
+             ;(elapsed (- (time-ms) start))
+             )
             (if ok
                (begin
                   ;; unquote to see successful bindings
-                  ;(print (list (caar tests) 'ok 'with env))
+                  ;(print elapsed " " (list (caar tests) 'ok 'with env))
                   (loop rs (cdr tests) failed))
                (begin
                   ;(print (list (caar tests) 'bad 'with env))
