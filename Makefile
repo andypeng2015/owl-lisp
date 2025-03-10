@@ -5,15 +5,23 @@ PREFIX  := /usr
 BINDIR  := /bin
 MANDIR  := /share/man
 INSTALL := install
-CFLAGS  := -O2
 OS      := unix
 
-CC      := gcc
+HOSTCC  := gcc
+CC      := $(HOSTCC)
 MAKE	:= make
 
 BINVM   := bin/vm
 BINVMRUN:= bin/vm
 CROSSCC := i686-w64-mingw32-gcc
+
+# defined with =, not := as ext/CFLAGS and ext/LDFLAGS are not yet ready
+CFLAGS  = -O2 `cat $(PWD)/ext/CFLAGS`
+LDFLAGS = `cat $(PWD)/ext/LDFLAGS`
+
+# for cross compiling, use these variables to set additional flags
+CROSS_CFLAGS =
+CROSS_LDFLAGS =
 
 ## Pseudo targets
 
@@ -30,10 +38,16 @@ documentation: owl doc/ol.1.gz doc/ovm.1.gz
 bin/vm: c/vm.c
 	$(CC) $(CFLAGS) -o $@ $? $(LDFLAGS)
 
-c/_vm.c: c/ovm.c c/ovm.h ext/*/*.c
+bin/vm-simple:
+	# write a host vm later used to build extensions
+	# TODO: assuming unix is the host
+	touch ext/unix/enabled
+	bin/make_c.sh simple
+	echo 'static void *heap = 0;' | cat - c/_vm.c | $(HOSTCC) -o $@ $(CFLAGS) -x c -
+
+c/_vm.c: bin/vm-simple c/ovm.c c/ovm.h ext/*/*.c
 	# remove comments and most white-space
 	#sed -f bin/compact.sed $? >$@
-	#cat c/ovm.h c/ovm.c > c/_vm.c
 	# clean old build system choice
 	rm -f ext/unix/enabled
 	rm -f ext/win32/enabled
@@ -50,7 +64,7 @@ c/vm.c: c/_vm.c
 fasl/ol.fasl: fasl/init.fasl owl/*.scm owl/*/*.scm scheme/*.scm tests/*.scm tests/*.sh
 	# selfcompile boot.fasl until a fixed point is reached
 	$(MAKE) bin/vm
-	$(BINVMRUN) fasl/init.fasl -r bin/fasl-build.scm -f $(BINVM) fasl/boot.fasl -r owl/ol.scm -o fasl/bootp.fasl
+	CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" $(BINVMRUN) fasl/init.fasl -r bin/fasl-build.scm -f $(BINVM) fasl/boot.fasl -r owl/ol.scm -o fasl/bootp.fasl
 
 ## binary image
 
@@ -225,9 +239,9 @@ clean:
 	-rm -f c/_vm.c c/vm.c c/ol.c
 	-rm -f doc/*.gz manual.md
 	-rm -f tmp/*
-	-rm -f bin/ol bin/ol-old bin/vm
+	-rm -f bin/ol bin/ol-old bin/vm bin/vm-simple
 
 cross:
-	$(MAKE) CC=$(CROSSCC) OS=win32 LDFLAGS="$(LDFLAGS) -lws2_32" BINVMRUN="`which wine` bin/vm.exe" BINVM=bin/vm.exe bin/ol.exe
+	$(MAKE) CC=$(CROSSCC) OS=win32 LDFLAGS='$(LDFLAGS) $(CROSS_LDFLAGS) -lws2_32' BINVMRUN="`which wine` bin/vm.exe" BINVM=bin/vm.exe CFLAGS='$(CFLAGS) $(CROSS_CFLAGS)' bin/ol.exe
 
-.PHONY: all documentation owl clean install uninstall random-test test fasltest OS
+.PHONY: all documentation owl clean install uninstall random-test test fasltest OS cross
