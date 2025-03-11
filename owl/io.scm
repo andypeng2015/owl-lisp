@@ -695,7 +695,7 @@ iomux is running. This may happen when working with code that has not called
                (lets
                   ((msg (cdr alarm))
                    (from req msg)
-                   (op port ms msg))
+                   (op port ms req))
                   (eq? port fd)))
             alarms))
 
