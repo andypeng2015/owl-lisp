@@ -124,10 +124,17 @@ iomux is running. This may happen when working with code that has not called
 
       ;;; Writing
 
+      (define (blocking-io-op request)
+         (mail 'iomux request)
+         (accept-mail
+            (λ (envelope)
+               (eq? request (ref envelope 2)))))
+
       (define (try-write-block fd bvec len)
          ;; stdio ports are in blocking mode, so poll always
+         ;; note: Originally all ports were non-blocking. This caused issues on some platforms. We could switch all to regular blocking if we switch blocking to owl side.
          (if (stdio-port? fd)
-            (interact 'iomux (tuple 'write fd)))
+            (blocking-io-op (tuple 'write fd)))
          (sys-write fd bvec len))
 
       ;; bvec port → bool
@@ -140,7 +147,7 @@ iomux is running. This may happen when working with code that has not called
                      (cond
                         ((eq? wrote end) #true) ;; ok, wrote the whole chunk
                         ((eq? wrote 0) ;; 0 = EWOULDBLOCK
-                           (interact 'iomux (tuple 'write fd))
+                           (blocking-io-op (tuple 'write fd))
                            (loop))
                         (wrote ;; partial write
                            (write-really (bytevector-copy bvec wrote) fd))
@@ -178,18 +185,35 @@ iomux is running. This may happen when working with code that has not called
 
       ;; block until readable (for data, error or eof)
       (define (when-readable port)
-         (interact 'iomux (tuple 'read port))
+         (blocking-io-op (tuple 'read port))
          port)
 
       ;; would a read block
       (define (readable? fd)
-         (let ((req (tuple 'read-timeout fd 1))) ;; <- todo: check if muxer always polls before alarms ring, and if not, convert
-            (eq? req (interact 'iomux req))))
+         (lets
+            ((req (tuple 'read-timeout fd 1))
+             (resp
+                (accept-mail
+                   (λ (env)
+                      (let ((resp (ref env 2)))
+                         (cond
+                            ((eq? resp req) #t)
+                            ((and (pair? resp) (eq? (cdr resp) req)) #t)
+                            (else #f)))))))
+            (eq? (ref resp 2) req)))
 
-      ;; would a write block
       (define (writeable? fd)
-         (let ((req (tuple 'write-timeout fd 1)))
-            (eq? req (interact 'iomux req))))
+         (lets
+            ((req (tuple 'write-timeout fd 1))
+             (resp
+                (accept-mail
+                   (λ (env)
+                      (let ((resp (ref env 2)))
+                         (cond
+                            ((eq? resp req) #t)
+                            ((and (pair? resp) (eq? (cdr resp) req)) #t)
+                            (else #f)))))))
+            (eq? (ref resp 2) req)))
 
       (define (try-get-block fd block-size block?)
          ;; stdio ports are in blocking mode, so poll always
