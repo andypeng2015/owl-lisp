@@ -184,6 +184,7 @@ static void fix_pointers(word *pos, wdiff delta) {
 /* n-cells-wanted → heap-delta (to be added to pointers), updates memstart and memend */
 static wdiff adjust_heap(wdiff cells) {
    word *old = memstart;
+   word oldstart = (word)old;
    word nwords = memend - memstart + MEMPAD; /* MEMPAD is after memend */
    word new_words = nwords + (cells > 0xffffff ? 0xffffff : cells); /* limit heap growth speed */
    if (((cells > 0) && (new_words*W < nwords*W)) || ((cells < 0) && (new_words*W > nwords*W)))
@@ -193,7 +194,7 @@ static wdiff adjust_heap(wdiff cells) {
       catch_signal(SIGGC);
       return 0;
    } else {
-      wdiff delta = (word)memstart - (word)old;
+      wdiff delta = (word)memstart - oldstart;
       memend = memstart + new_words - MEMPAD; /* leave MEMPAD words alone */
       if (delta)
          fix_pointers(memstart, delta); /* d'oh! we need to O(n) all the pointers... */

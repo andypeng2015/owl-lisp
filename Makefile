@@ -15,9 +15,10 @@ BINVM   := bin/vm
 BINVMRUN:= bin/vm
 CROSSCC := i686-w64-mingw32-gcc
 
+CFLAGS := -O2
 # defined with =, not := as ext/CFLAGS and ext/LDFLAGS are not yet ready
-CFLAGS  = -O2 `cat $(PWD)/ext/CFLAGS`
-LDFLAGS = `cat $(PWD)/ext/LDFLAGS`
+OL_CFLAGS = `cat $(PWD)/ext/CFLAGS`
+OL_LDFLAGS = `cat $(PWD)/ext/LDFLAGS`
 
 # for cross compiling, use these variables to set additional flags
 CROSS_CFLAGS =
@@ -36,14 +37,14 @@ documentation: owl doc/ol.1.gz doc/ovm.1.gz
 
 
 bin/vm: c/vm.c
-	$(CC) $(CFLAGS) -o $@ $? $(LDFLAGS)
+	$(CC) $(CFLAGS) $(OL_CFLAGS) -o $@ $? $(LDFLAGS) $(OL_LDFLAGS)
 
 bin/vm-simple:
 	# write a host vm later used to build extensions
 	# TODO: assuming unix is the host
 	touch ext/unix/enabled
 	bin/make_c.sh simple
-	echo 'static void *heap = 0;' | cat - c/_vm.c | $(HOSTCC) -o $@ $(CFLAGS) -x c -
+	echo 'static void *heap = 0;' | cat - c/_vm.c | $(HOSTCC) -o $@ $(CFLAGS) $(OL_CFLAGS) -x c -
 
 c/_vm.c: bin/vm-simple c/ovm.c c/ovm.h ext/*/*.c
 	# remove comments and most white-space
@@ -64,7 +65,7 @@ c/vm.c: c/_vm.c
 fasl/ol.fasl: fasl/init.fasl owl/*.scm owl/*/*.scm scheme/*.scm tests/*.scm tests/*.sh
 	# selfcompile boot.fasl until a fixed point is reached
 	$(MAKE) bin/vm
-	CFLAGS="$(CFLAGS)" LDFLAGS="$(LDFLAGS)" $(BINVMRUN) fasl/init.fasl -r bin/fasl-build.scm -f $(BINVM) fasl/boot.fasl -r owl/ol.scm -o fasl/bootp.fasl
+	CFLAGS="$(CFLAGS) $(OL_CFLAGS)" LDFLAGS="$(LDFLAGS) $(OL_LDFLAGS)" $(BINVMRUN) fasl/init.fasl -r bin/fasl-build.scm -f $(BINVM) fasl/boot.fasl -r owl/ol.scm -o fasl/bootp.fasl
 
 ## binary image
 
@@ -74,14 +75,14 @@ c/ol.c: fasl/ol.fasl
 
 bin/ol: c/ol.c
 	# compile the real owl repl binary
-	$(CC) $(CFLAGS) -o bin/olp $? $(LDFLAGS)
-	CC="$(CC)" LDFLAGS="$(LDFLAGS)" CFLAGS="$(CFLAGS)" sh tests/run all bin/olp
+	$(CC) $(CFLAGS) $(OL_CFLAGS) -o bin/olp $? $(LDFLAGS) $(OL_LDFLAGS)
+	CC="$(CC)" LDFLAGS="$(LDFLAGS) $(OL_LDFLAGS)" CFLAGS="$(CFLAGS) $(OL_CFLAGS)" sh tests/run all bin/olp
 	test '!' -f $@ || mv $@ bin/ol-old
 	mv bin/olp $@
 
 bin/ol.exe: c/ol.c
 	# compile the real owl repl binary
-	$(CC) $(CFLAGS) -o bin/ol $? $(LDFLAGS)
+	$(CC) $(CFLAGS) $(OL_CFLAGS) -o bin/ol $? $(LDFLAGS) $(OL_LDFLAGS)
 
 c/ol-small.c: fasl/ol.fasl
 	# small version for release
@@ -178,7 +179,7 @@ random-test: bin/vm bin/ol fasl/ol.fasl
 
 mkrat-test: tests/mkrat/ext.c tests/mkrat/test.scm
 	bin/ol -o tests/mkrat/test.c tests/mkrat/test.scm
-	$(CC) -g $(CFLAGS) $(LDFLAGS) -Ic -o tests/mkrat/test \
+	$(CC) -g $(CFLAGS) $(OL_CFLAGS) $(LDFLAGS) $(OL_LDFLAGS) -Ic -o tests/mkrat/test \
 		-DPRIM_CUSTOM -DPRIM_FP_API tests/mkrat/ext.c tests/mkrat/test.c
 	tests/mkrat/test
 
@@ -222,7 +223,7 @@ install: bin/ol bin/vm doc/ol.1.gz doc/ovm.1.gz
 	$(INSTALL) -m 644 doc/ovm.1.gz $(DESTDIR)$(PREFIX)$(MANDIR)/man1/ovm.1.gz
 
 bin/feather.bin: bin/ol
-	./bin/ol -O2 -x c -o - ./bin/feather | $(CC) -x c $(CFLAGS) -o $@ -
+	./bin/ol -O2 -x c -o - ./bin/feather | $(CC) -x c $(CFLAGS) $(OL_CFLAGS) -o $@ -
 
 install-tools: bin/feather.bin doc/feather.1.gz
 	$(INSTALL) -m 755 bin/feather.bin $(DESTDIR)$(PREFIX)$(BINDIR)/feather
@@ -242,6 +243,6 @@ clean:
 	-rm -f bin/ol bin/ol-old bin/vm bin/vm-simple
 
 cross:
-	$(MAKE) CC=$(CROSSCC) OS=win32 LDFLAGS='$(LDFLAGS) $(CROSS_LDFLAGS) -lws2_32' BINVMRUN="`which wine` bin/vm.exe" BINVM=bin/vm.exe CFLAGS='$(CFLAGS) $(CROSS_CFLAGS)' bin/ol.exe
+	$(MAKE) CC=$(CROSSCC) OS=win32 LDFLAGS='$(LDFLAGS) $(OL_LDFLAGS) $(CROSS_LDFLAGS) -lws2_32' BINVMRUN="`which wine` bin/vm.exe" BINVM=bin/vm.exe CFLAGS='$(CFLAGS) $(OL_CFLAGS) $(CROSS_CFLAGS)' bin/ol.exe
 
 .PHONY: all documentation owl clean install uninstall random-test test fasltest OS cross
